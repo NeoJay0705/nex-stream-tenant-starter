@@ -75,7 +75,7 @@ All emails use `example.com`; the password of every seeded account is `Demo-Pass
   `rtmps://ingest-abr.example.com/live` (`abr`). Stream key: `nxsk_` + 40 base62 characters.
 - **Viewer count**: distinct `viewer_id` heartbeats in the last 35 s (mock clock) plus the simulated
   viewers of seeded channels; `0` unless the channel is live or reconnecting.
-- **Live list** (`GET /v1/channels/live`): channels with status `live` only (not `reconnecting`).
+- **Live list** (`GET /v1/channels/live`): channels with status `live` or `reconnecting` (the session is still open).
 - **Disable / suspend** end a live broadcast. A broadcast is not resumed by enable / unsuspend.
 - **Covers**: `PUT /v1/me/channel/cover`, JPEG/PNG/WebP by magic bytes, at most 5 MB, kept in
   memory and served at `/media/covers/{id}` (`cover_url` is that relative path).
