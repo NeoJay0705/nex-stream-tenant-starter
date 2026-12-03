@@ -18,3 +18,13 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 | T8 Flutter public and creator | Home, channel page with player and heartbeats, creator dashboard, channel settings, setup guide | T7, T6b | `integration_test` on the emulator: A12; screenshots |
 | — User check 2 | Flutter screens (A13) | T8 | User approval or change list |
 | T9 Review | `review-agent-neon` read-only: implementation versus requirements | T5, User check 2 | Findings resolved or decided with the user |
+
+## Progress
+
+| Task | State |
+|---|---|
+| T1 | Done (`dc92f1c`) |
+| T2 | Done (`54b923f`, `0b5524b`) |
+| T3 | Done (`014292d`) |
+| T6a | Done (toolchain in the user home, outside the repo) |
+| User check 1 | Waiting for the user |
