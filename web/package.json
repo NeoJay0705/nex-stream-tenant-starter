@@ -1,0 +1,45 @@
+{
+  "name": "web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tenant starter web app (React + Vite)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "gen:api": "node scripts/gen-api.mjs",
+    "gen:tokens": "node ../scripts/gen-tokens.mjs --css",
+    "lint": "eslint . && prettier --check . && node scripts/gen-api.mjs --check && node ../scripts/gen-tokens.mjs --css --check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.0",
+    "@tanstack/react-query": "5.108.4",
+    "hls.js": "1.7.4",
+    "i18next": "27.2.10",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3",
+    "react-router": "8.5.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "openapi-typescript": "7.13.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

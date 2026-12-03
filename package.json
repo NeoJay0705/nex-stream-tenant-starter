@@ -8,6 +8,9 @@
     "lint:root": "eslint eslint.config.mjs && prettier --check .",
     "lint:api": "redocly lint api/openapi.yaml",
     "format": "prettier --write .",
+    "test:e2e": "pnpm --filter web test:e2e",
+    "gen:tokens": "node scripts/gen-tokens.mjs",
+    "gen:api:web": "pnpm --filter web gen:api",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "gen:api:ts": "sh -c 'out=\"${1:-${TMPDIR:-/tmp}/nex-api-ts}\"; mkdir -p \"$out\" && openapi-typescript api/openapi.yaml -o \"$out/schema.d.ts\"' sh"
@@ -16,6 +19,7 @@
     "@eslint/js": "10.0.1",
     "@redocly/cli": "2.87.0",
     "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "openapi-typescript": "7.13.0",
     "prettier": "3.10.2",

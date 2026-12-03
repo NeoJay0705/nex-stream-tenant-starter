@@ -1,0 +1,21 @@
+# web
+
+React + Vite + TypeScript tenant starter app (design D4). It talks to the API of `api/openapi.yaml`
+(the mock server in `mock-server/` for now) through the dev server proxy (`/v1`, `/media`).
+
+```sh
+pnpm install
+pnpm --filter mock-server dev   # API on :4010
+pnpm --filter web dev           # app on :5173
+```
+
+| Script                         | What it does                                                           |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `pnpm --filter web gen:api`    | Regenerates `src/api/schema.d.ts` from `api/openapi.yaml` (committed)  |
+| `pnpm --filter web gen:tokens` | Regenerates `src/styles/tokens.css` from `design/tokens.json`          |
+| `pnpm --filter web lint`       | ESLint, Prettier, and a check that the generated files are fresh       |
+| `pnpm --filter web typecheck`  | `tsc --noEmit`                                                         |
+| `pnpm --filter web test`       | Vitest unit tests (locale key sets, D7 cover)                          |
+| `pnpm --filter web test:e2e`   | Playwright in Google Chrome; starts the mock (`MOCK_DRIFT=0`) and Vite |
+
+`scripts/screenshots.mjs [dir]` takes review screenshots (needs both servers running).

@@ -1,0 +1,6 @@
+# generated
+src/api/schema.d.ts
+src/styles/tokens.css
+dist/
+playwright-report/
+test-results/
