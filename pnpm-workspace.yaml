@@ -1,3 +1,7 @@
 packages:
   - mock-server
   - web
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - prettier@3.10.2

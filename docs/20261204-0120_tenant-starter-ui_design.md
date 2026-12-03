@@ -54,7 +54,7 @@ Rules:
 - Two independent flags: channel `disabled` (operator disable / enable) and user `suspended` (suspend / unsuspend). Effective `disabled` = either flag. Unsuspend clears only `suspended` (P8).
 - Creator `status`: `preparing` | `offline` | `live` | `reconnecting` | `disabled`. Public `status`: `offline` | `live` | `reconnecting` | `disabled` (unavailable page). While `preparing`: public `/channels/{handle}` → 404, `server_url: null`, stream-key routes → 409 (P2).
 - Unverified users: `/me/channel*` → 403 `email_not_verified` (P1). Operators: no handle, no channel, `/me/channel*` → 404; clients hide the creator area. Non-operators: `/admin/*` → 403. Suspended users: login → 403 `suspended`, existing sessions revoked.
-- `end-broadcast` when not live → 409 (P9). Deleting the account while live ends the broadcast first (P3); afterwards the channel → 404.
+- `GET /channels/live` lists `live` and `reconnecting` channels (the session is still open). `end-broadcast` ends a `live` or `reconnecting` broadcast; otherwise 409 `not_live` (P9). Disable and suspend end a live broadcast. Deleting the account while live ends the broadcast first (P3); afterwards the channel → 404.
 - Handle: `^[a-z0-9_]{3,20}$` after lowercasing, unique; taken → 409 (P11). Password ≥ 8 characters.
 - Verification links expire after 24 h, reset links after 1 h, both single use; otherwise 400 `token_invalid` (P1).
 - `title: null` → clients render the localized "<display name>'s live" (P13).

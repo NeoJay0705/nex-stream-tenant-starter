@@ -4,12 +4,22 @@
   "private": true,
   "packageManager": "pnpm@12.26.0",
   "scripts": {
+    "lint": "pnpm lint:root && pnpm -r --if-present run lint",
+    "lint:root": "eslint eslint.config.mjs && prettier --check .",
     "lint:api": "redocly lint api/openapi.yaml",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
     "gen:api:ts": "sh -c 'out=\"${1:-${TMPDIR:-/tmp}/nex-api-ts}\"; mkdir -p \"$out\" && openapi-typescript api/openapi.yaml -o \"$out/schema.d.ts\"' sh"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@redocly/cli": "2.87.0",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
     "openapi-typescript": "7.13.0",
-    "typescript": "5.9.3"
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
   }
 }

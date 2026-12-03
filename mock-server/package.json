@@ -1,0 +1,30 @@
+{
+  "name": "mock-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stateful mock of the starter backend (api/openapi.yaml)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "gen:hls": "sh ../scripts/gen-test-hls.sh",
+    "dev": "sh ../scripts/gen-test-hls.sh --if-missing && tsx watch src/index.ts",
+    "start": "sh ../scripts/gen-test-hls.sh --if-missing && tsx src/index.ts",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/multipart": "10.1.9",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "fastify": "5.12.8",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "vitest": "5.1.2"
+  }
+}

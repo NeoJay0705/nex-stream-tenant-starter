@@ -1,0 +1,12 @@
+# contract and docs are maintained by hand
+api/
+docs/
+pnpm-lock.yaml
+node_modules/
+dist/
+build/
+coverage/
+mock-server/media/
+mock-server/.data/
+web/
+app/
