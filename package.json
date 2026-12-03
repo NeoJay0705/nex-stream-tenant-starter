@@ -1,0 +1,15 @@
+{
+  "name": "nex-stream-tenant-starter",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "lint:api": "redocly lint api/openapi.yaml",
+    "gen:api:ts": "sh -c 'out=\"${1:-${TMPDIR:-/tmp}/nex-api-ts}\"; mkdir -p \"$out\" && openapi-typescript api/openapi.yaml -o \"$out/schema.d.ts\"' sh"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.87.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

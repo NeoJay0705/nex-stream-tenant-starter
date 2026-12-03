@@ -1,0 +1,1075 @@
+openapi: 3.0.3
+info:
+  title: Tenant starter API
+  version: 1.0.0
+  description: |
+    Contract of the tenant starter backend. The mock server implements it in iteration 1;
+    the real backend replaces the mock later with no client change.
+
+    Conventions:
+    - Base path `/v1`, JSON bodies (except the cover upload).
+    - Errors are RFC 9457 `application/problem+json` (see `Problem`); field errors are in `errors[]`.
+    - Lists return `{data, next_cursor}`. Iteration 1 returns one page capped at 50 and `next_cursor: null`.
+    - Sessions are opaque, server-side and revocable. Web uses the `sid` HttpOnly cookie
+      (`session_transport: cookie`); the app uses `Authorization: Bearer` (`session_transport: token`).
+    - URLs in responses (`cover_url`, `playback_url`) are paths relative to the API origin or absolute URLs.
+  license:
+    name: UNLICENSED
+    url: https://choosealicense.com/no-permission/
+servers:
+  - url: /v1
+tags:
+  - name: Auth
+    description: Sign up, email verification, login, logout and password reset.
+  - name: Me
+    description: The signed-in account.
+  - name: Channels
+    description: Public channels (guests allowed).
+  - name: Creator
+    description: The signed-in user's own channel.
+  - name: Operator
+    description: Moderation, operator accounts only.
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+paths:
+  /auth/signup:
+    post:
+      tags: [Auth]
+      operationId: signup
+      summary: Sign up
+      description: |
+        Creates an unverified account and sends the verification email. No session is created.
+        The handle is lowercased before validation and must be unique (case-insensitive).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '201':
+          description: Account created, verification email sent.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/SignupConflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/verify-email:
+    post:
+      tags: [Auth]
+      operationId: verifyEmail
+      summary: Verify the email address
+      description: |
+        Needs no session. The link expires after 24 hours and is single use.
+        Verification creates the user's channel.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '204':
+          description: Email verified.
+        '400':
+          $ref: '#/components/responses/TokenInvalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/resend-verification:
+    post:
+      tags: [Auth]
+      operationId: resendVerification
+      summary: Resend the verification email
+      description: Needs a session. Idempotent; already verified accounts also get 204.
+      responses:
+        '204':
+          description: Verification email sent.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Log in
+      description: |
+        Allowed before email verification. With `session_transport: cookie` the session
+        is set in the `sid` cookie and `token` is null; with `token` the session token is
+        returned in `token`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in.
+          headers:
+            Set-Cookie:
+              description: 'The `sid` session cookie (`HttpOnly; SameSite=Lax`, `Secure` in production). Only for `session_transport: cookie`.'
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '403':
+          $ref: '#/components/responses/Suspended'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Log out
+      description: Revokes the current session.
+      responses:
+        '204':
+          description: Logged out.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/password-reset/request:
+    post:
+      tags: [Auth]
+      operationId: requestPasswordReset
+      summary: Request a password reset email
+      description: Always 202, whether or not the email is registered.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '202':
+          description: Accepted.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/password-reset/confirm:
+    post:
+      tags: [Auth]
+      operationId: confirmPasswordReset
+      summary: Set a new password with a reset token
+      description: The link expires after 1 hour and is single use.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+      responses:
+        '204':
+          description: Password changed.
+        '400':
+          $ref: '#/components/responses/TokenInvalidOrValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me:
+    get:
+      tags: [Me]
+      operationId: getMe
+      summary: Get the signed-in account
+      responses:
+        '200':
+          description: The account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [Me]
+      operationId: updateMe
+      summary: Update display name and locale
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeRequest'
+      responses:
+        '200':
+          description: The updated account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/password:
+    post:
+      tags: [Me]
+      operationId: changePassword
+      summary: Change the password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Password changed.
+        '400':
+          $ref: '#/components/responses/ValidationOrInvalidPassword'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/delete:
+    post:
+      tags: [Me]
+      operationId: deleteAccount
+      summary: Delete the account
+      description: |
+        Deletes the account and its channel. A live broadcast ends first.
+        Afterwards the public channel returns 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+      responses:
+        '204':
+          description: Account deleted.
+        '400':
+          $ref: '#/components/responses/ValidationOrInvalidPassword'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /channels/live:
+    get:
+      tags: [Channels]
+      operationId: listLiveChannels
+      summary: List live channels
+      description: |
+        Sorted by `viewer_count` descending, then `handle` ascending.
+        The first item is the featured channel.
+      security: []
+      responses:
+        '200':
+          description: One page of live channels.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicChannelList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /channels/{handle}:
+    get:
+      tags: [Channels]
+      operationId: getChannel
+      summary: Get a public channel
+      description: |
+        404 when the handle is unknown, the channel is still `preparing`, or the account was deleted.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Handle'
+      responses:
+        '200':
+          description: The channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicChannel'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /channels/{handle}/heartbeat:
+    post:
+      tags: [Channels]
+      operationId: sendHeartbeat
+      summary: Report a playing viewer
+      description: |
+        Sent by a playing player on the channel page at play start and every 15 seconds.
+        The viewer count is the number of distinct `viewer_id` values in the last 35 seconds.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Handle'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeartbeatRequest'
+      responses:
+        '204':
+          description: Heartbeat recorded.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/channel:
+    get:
+      tags: [Creator]
+      operationId: getMyChannel
+      summary: Get my channel
+      description: |
+        Unverified users get 403 `email_not_verified`. Operators have no channel and get 404.
+      responses:
+        '200':
+          description: My channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorChannel'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Creator]
+      operationId: updateMyChannel
+      summary: Update title and quality mode
+      description: |
+        Changing `quality_mode` sets `server_url_changed = true` and returns the new `server_url`.
+        The flag is cleared when the next broadcast starts. `title` null or empty restores the default title.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateChannelRequest'
+      responses:
+        '200':
+          description: The updated channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorChannel'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/channel/cover:
+    put:
+      tags: [Creator]
+      operationId: uploadMyChannelCover
+      summary: Upload the cover image
+      description: JPEG, PNG or WebP, at most 5 MB.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The image file (`image/jpeg`, `image/png` or `image/webp`, at most 5 MB).
+            encoding:
+              file:
+                contentType: image/jpeg, image/png, image/webp
+      responses:
+        '200':
+          description: The updated channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorChannel'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/channel/stream-key:
+    get:
+      tags: [Creator]
+      operationId: getStreamKey
+      summary: Get the stream key
+      description: |
+        The stream key is returned only by the owner's stream-key routes.
+        409 `channel_preparing` while the channel is `preparing`.
+      responses:
+        '200':
+          description: The stream key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ChannelPreparing'
+  /me/channel/stream-key/reset:
+    post:
+      tags: [Creator]
+      operationId: resetStreamKey
+      summary: Reset the stream key
+      description: 409 `channel_preparing` while the channel is `preparing`.
+      responses:
+        '200':
+          description: The new stream key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ChannelPreparing'
+  /me/channel/end-broadcast:
+    post:
+      tags: [Creator]
+      operationId: endBroadcast
+      summary: End the current broadcast
+      description: |
+        The streamer must also stop the encoder: a reconnect starts a new broadcast.
+        409 `not_live` when the channel is not live.
+      responses:
+        '200':
+          description: The channel after the broadcast ended.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorChannel'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotLive'
+  /admin/users:
+    get:
+      tags: [Operator]
+      operationId: searchUsers
+      summary: Find users by exact handle or email
+      description: Operators only; others get 403 `forbidden`.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Exact handle (case-insensitive) or exact email.
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Matching users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{id}/suspend:
+    post:
+      tags: [Operator]
+      operationId: suspendUser
+      summary: Suspend an account
+      description: |
+        Sets `suspended`, revokes the user's sessions and refuses later logins (403 `suspended`).
+        The channel is effectively disabled while `suspended` or `channel_disabled` is set.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: The user after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/users/{id}/unsuspend:
+    post:
+      tags: [Operator]
+      operationId: unsuspendUser
+      summary: Unsuspend an account
+      description: Clears only `suspended`; `channel_disabled` is unchanged.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: The user after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/channels/{handle}/disable:
+    post:
+      tags: [Operator]
+      operationId: disableChannel
+      summary: Disable a channel
+      description: Sets the channel's own `disabled` flag, independent of `suspended`.
+      parameters:
+        - $ref: '#/components/parameters/Handle'
+      responses:
+        '200':
+          description: The channel owner after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/channels/{handle}/enable:
+    post:
+      tags: [Operator]
+      operationId: enableChannel
+      summary: Enable a channel
+      description: Clears only the channel's own `disabled` flag; `suspended` is unchanged.
+      parameters:
+        - $ref: '#/components/parameters/Handle'
+      responses:
+        '200':
+          description: The channel owner after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sid
+      description: 'Opaque server-side session cookie (web, `session_transport: cookie`).'
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: 'Opaque session token (app, `session_transport: token`).'
+  parameters:
+    Handle:
+      name: handle
+      in: path
+      required: true
+      description: Channel handle (lowercase).
+      schema:
+        type: string
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: User id.
+      schema:
+        type: string
+  responses:
+    ValidationError:
+      description: |
+        Invalid request. `code` is `validation_failed`; `errors[]` lists the fields.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationOrInvalidPassword:
+      description: |
+        Invalid request (`validation_failed`, with `errors[]`) or the current password
+        is wrong (`invalid_password`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TokenInvalid:
+      description: |
+        The token is unknown, expired or already used. `code` is `token_invalid`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TokenInvalidOrValidationError:
+      description: |
+        The token is unknown, expired or already used (`token_invalid`), or the new password
+        is invalid (`validation_failed`, with `errors[]`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: No valid session. `code` is `unauthenticated`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InvalidCredentials:
+      description: Wrong email or password. `code` is `invalid_credentials`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Suspended:
+      description: The account is suspended. `code` is `suspended`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    EmailNotVerified:
+      description: The email address is not verified. `code` is `email_not_verified`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The caller is not an operator. `code` is `forbidden`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The resource does not exist. `code` is `not_found`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    SignupConflict:
+      description: The handle (`handle_taken`) or the email (`email_taken`) is already used.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ChannelPreparing:
+      description: The channel is still `preparing`. `code` is `channel_preparing`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotLive:
+      description: The channel is not live. `code` is `not_live`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Rate limit exceeded (production only; the mock does not enforce it). `code` is `rate_limited`.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status, detail, code]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          description: Problem type URI reference; `about:blank` when there is nothing more specific.
+        title:
+          type: string
+        status:
+          type: integer
+          description: HTTP status code.
+        detail:
+          type: string
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        errors:
+          type: array
+          description: Field errors, present for `validation_failed`.
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required: [field, message]
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: Request field name.
+        message:
+          type: string
+    ErrorCode:
+      type: string
+      description: |
+        Machine-readable error code.
+        - `validation_failed`: invalid request body or parameter (400).
+        - `invalid_password`: the current password is wrong (400).
+        - `token_invalid`: verification or reset token unknown, expired or used (400).
+        - `unauthenticated`: missing or revoked session (401).
+        - `invalid_credentials`: wrong email or password (401).
+        - `email_not_verified`: creator routes before verification (403).
+        - `suspended`: login of a suspended account (403).
+        - `forbidden`: operator-only route (403).
+        - `not_found`: unknown resource (404).
+        - `handle_taken`, `email_taken`: sign-up conflict (409).
+        - `channel_preparing`: stream-key routes while the channel is preparing (409).
+        - `not_live`: end-broadcast when not live (409).
+        - `rate_limited`: too many requests (429, with `Retry-After`).
+        The list is open: clients must handle an unknown code as a generic error of its HTTP status.
+    SignupRequest:
+      type: object
+      required: [email, password, handle, display_name, locale]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+        handle:
+          type: string
+          description: Lowercased by the server, then must match `^[a-z0-9_]{3,20}$` and be unique.
+          pattern: '^[A-Za-z0-9_]{3,20}$'
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        locale:
+          type: string
+          description: UI language, for example `zh-TW` or `en`.
+          minLength: 2
+          maxLength: 16
+    TokenRequest:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 1
+    LoginRequest:
+      type: object
+      required: [email, password, session_transport]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        session_transport:
+          $ref: '#/components/schemas/SessionTransport'
+    SessionTransport:
+      type: string
+      description: |
+        `cookie` for web (session in the `sid` cookie); `token` for the app (session token in the response).
+      enum: [cookie, token]
+    LoginResponse:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          nullable: true
+          description: 'Session token for `Authorization: Bearer`; null when `session_transport` is `cookie`.'
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+    PasswordResetConfirmRequest:
+      type: object
+      required: [token, password]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          format: password
+          minLength: 8
+    Role:
+      type: string
+      enum: [user, operator]
+    Me:
+      type: object
+      required: [id, email, email_verified, handle, display_name, locale, role]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        email_verified:
+          type: boolean
+        handle:
+          type: string
+          nullable: true
+          description: Null for operators.
+        display_name:
+          type: string
+        locale:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+    UpdateMeRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        locale:
+          type: string
+          minLength: 2
+          maxLength: 16
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      additionalProperties: false
+      properties:
+        current_password:
+          type: string
+          format: password
+        new_password:
+          type: string
+          format: password
+          minLength: 8
+    DeleteAccountRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          format: password
+    PublicChannelStatus:
+      type: string
+      description: '`disabled` means the unavailable page.'
+      enum: [offline, live, reconnecting, disabled]
+    PublicChannel:
+      type: object
+      required: [handle, display_name, title, cover_url, status, viewer_count, playback_url]
+      additionalProperties: false
+      properties:
+        handle:
+          type: string
+        display_name:
+          type: string
+        title:
+          type: string
+          nullable: true
+          description: Null means the client renders the localized default "<display name>'s live".
+        cover_url:
+          type: string
+          nullable: true
+          description: Null means the client renders the generated cover.
+        status:
+          $ref: '#/components/schemas/PublicChannelStatus'
+        viewer_count:
+          type: integer
+          minimum: 0
+        playback_url:
+          type: string
+          nullable: true
+          description: HLS playlist URL; null when there is nothing to play.
+    PublicChannelList:
+      type: object
+      required: [data, next_cursor]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PublicChannel'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Always null in iteration 1.
+    HeartbeatRequest:
+      type: object
+      required: [viewer_id]
+      additionalProperties: false
+      properties:
+        viewer_id:
+          type: string
+          format: uuid
+          description: Random UUID per browser profile or app install.
+    CreatorChannelStatus:
+      type: string
+      enum: [preparing, offline, live, reconnecting, disabled]
+    QualityMode:
+      type: string
+      description: |
+        `source_only` accepts only H.264 + AAC (default); `abr` is multi-quality
+        and may be unavailable in non-production.
+      enum: [source_only, abr]
+      default: source_only
+    BroadcastState:
+      type: string
+      enum: [live, interrupted, ended]
+    Broadcast:
+      type: object
+      required: [started_at, ended_at, state]
+      additionalProperties: false
+      properties:
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        state:
+          $ref: '#/components/schemas/BroadcastState'
+    CreatorChannel:
+      type: object
+      required:
+        - status
+        - title
+        - cover_url
+        - quality_mode
+        - server_url
+        - server_url_changed
+        - current_broadcast_started_at
+        - recent_broadcasts
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/CreatorChannelStatus'
+        title:
+          type: string
+          nullable: true
+        cover_url:
+          type: string
+          nullable: true
+        quality_mode:
+          $ref: '#/components/schemas/QualityMode'
+        server_url:
+          type: string
+          nullable: true
+          description: Ingest Server URL for the encoder; null while `preparing`.
+        server_url_changed:
+          type: boolean
+          description: True after a quality mode change until the next broadcast starts.
+        current_broadcast_started_at:
+          type: string
+          format: date-time
+          nullable: true
+        recent_broadcasts:
+          type: array
+          maxItems: 10
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/Broadcast'
+    UpdateChannelRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          nullable: true
+          maxLength: 100
+          description: |
+            New title. `null` or an empty string clears it (stored as null, so clients render the default
+            title). The empty string exists because the generated Dart client cannot send an explicit null.
+        quality_mode:
+          $ref: '#/components/schemas/QualityMode'
+    StreamKey:
+      type: object
+      required: [stream_key]
+      additionalProperties: false
+      properties:
+        stream_key:
+          type: string
+    AdminUser:
+      type: object
+      required: [id, email, email_verified, handle, display_name, role, suspended, channel_disabled]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        email_verified:
+          type: boolean
+        handle:
+          type: string
+          nullable: true
+        display_name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        suspended:
+          type: boolean
+        channel_disabled:
+          type: boolean
+          nullable: true
+          description: |
+            The channel's own `disabled` flag; null when the user has no channel.
+            The channel is effectively disabled when this or `suspended` is true.
+    AdminUserList:
+      type: object
+      required: [data, next_cursor]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Always null in iteration 1.
