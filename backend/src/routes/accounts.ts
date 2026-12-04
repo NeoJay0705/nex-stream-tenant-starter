@@ -1,4 +1,5 @@
 import { cookieHeader } from '../auth.js';
+import { insertPreparingChannel } from '../creation.js';
 import type { Ctx, Handlers, Result } from '../context.js';
 import { uniqueViolation } from '../db/index.js';
 import type { UserRow } from '../db/schema.js';
@@ -123,19 +124,7 @@ export const accountHandlers = {
         .executeTakeFirst();
       // Operators have no handle and no channel. The SaaS live stream is created by the job (T4a).
       if (verified && verified.role === 'user' && verified.handle) {
-        await trx
-          .insertInto('channels')
-          .values({
-            user_id: verified.id,
-            title: null,
-            cover_id: null,
-            saas_live_stream_id: null,
-            ingest_url: null,
-            playback_url: null,
-            next_attempt_at: now,
-          })
-          .onConflict((oc) => oc.column('user_id').doNothing())
-          .execute();
+        await insertPreparingChannel(trx, verified.id, now);
       }
     });
     return noContent;

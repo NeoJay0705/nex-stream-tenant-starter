@@ -1,3 +1,4 @@
+import multipart from '@fastify/multipart';
 import { type FastifyReply, type FastifyRequest, fastify } from 'fastify';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import { authenticate } from './auth.js';
@@ -13,6 +14,8 @@ import {
   type FieldError,
 } from './problem.js';
 import { setupRateLimit } from './rate-limit.js';
+import { MAX_COVER_BYTES, registerCoverRoute } from './routes/covers.js';
+import { ViewerTracker } from './viewers.js';
 import { alwaysNotFound, defaultHandlers, pendingOperations } from './routes/index.js';
 
 declare module 'fastify' {
@@ -76,6 +79,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   const ctxApp: AppContext = {
     ...deps,
     log: app.log,
+    viewers: new ViewerTracker(deps.clock),
     background(work, what) {
       const p = work().catch((err: unknown) => {
         app.log.error({ err }, `background work failed: ${what}`);
@@ -107,6 +111,9 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
     done(null, undefined);
   });
 
+  // Cover upload (BD15): `multipart/form-data`, one file of at most 5 MB.
+  await app.register(multipart, { limits: { fileSize: MAX_COVER_BYTES, files: 1 } });
+
   // ---- errors ----
   app.setErrorHandler((err: Error & { statusCode?: number }, req, reply) => {
     if (err instanceof ApiError) return sendProblem(reply, err);
@@ -127,6 +134,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   // ---- rate limit (BD13) ----
   const limiter = await setupRateLimit(app);
   const authLimit = limiter(config.rateLimitAuthPerMinute);
+  const liveLimit = limiter(config.rateLimitLivePerMinute);
 
   // ---- response validation against the contract (BD6) ----
   const opsById = new Map(contract.operations.map((op) => [op.operationId, op]));
@@ -168,7 +176,11 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
       method: op.method,
       url: `${contract.basePath}${op.routePath}`,
       config: { operationId: op.operationId },
-      onRequest: op.path.startsWith('/auth/') ? authLimit : undefined,
+      onRequest: op.path.startsWith('/auth/')
+        ? authLimit
+        : op.operationId === 'listLiveChannels'
+          ? liveLimit
+          : undefined,
       handler: async (req, reply) => {
         const baseCtx = {
           app: ctxApp,
@@ -206,6 +218,8 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
       },
     });
   }
+
+  registerCoverRoute(app, deps.db);
 
   app.addHook('onClose', async () => {
     await Promise.all([...background]);

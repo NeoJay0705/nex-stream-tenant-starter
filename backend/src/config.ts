@@ -13,7 +13,7 @@ export interface Config {
   contractCheckResponses: boolean;
   /** `/v1/auth/*` requests per client IP and minute. */
   rateLimitAuthPerMinute: number;
-  /** `GET /v1/channels/live` requests per client IP and minute (used from T4b). */
+  /** `GET /v1/channels/live` requests per client IP and minute. */
   rateLimitLivePerMinute: number;
   /** scrypt cost parameter N (a power of two); production 2^17, tests 2^14. */
   scryptN: number;
@@ -22,6 +22,10 @@ export interface Config {
   saasApiKey: string;
   /** `reconnect_window_secs` of every live stream the creation job makes (0 to 1800). */
   saasReconnectWindowSecs: number;
+  /** Milliseconds between two runs of the live-state poller (BD8). */
+  pollIntervalMs: number;
+  /** `limit` of the broadcast list calls the poller makes (1 to 100, the S1 maximum). */
+  saasPollPageSize: number;
   openapiPath: string;
 }
 
@@ -93,6 +97,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     saasBaseUrl: url('SAAS_BASE_URL', ['http:', 'https:']).replace(/\/+$/, ''),
     saasApiKey: str('SAAS_API_KEY'),
     saasReconnectWindowSecs: int('SAAS_RECONNECT_WINDOW_SECS', 60, 0, 1800),
+    pollIntervalMs: int('POLL_INTERVAL_MS', 2000, 100, 3_600_000),
+    saasPollPageSize: int('SAAS_POLL_PAGE_SIZE', 100, 1, 100),
     openapiPath: fileURLToPath(new URL('../../api/openapi.yaml', import.meta.url)),
   };
   if (problems.length > 0) throw new ConfigError(problems);

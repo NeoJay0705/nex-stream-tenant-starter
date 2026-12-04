@@ -1,15 +1,14 @@
 # backend
 
-The real tenant starter backend. It implements `api/openapi.yaml` on PostgreSQL and replaces
-`mock-server/` with no client change. Implemented so far: **accounts** (sign-up, email verification,
-login with cookie or token, logout, password reset and change, `/v1/me`, delete account), the
-**creator channel** (`/v1/me/channel*`: dashboard, title and quality, stream key, end broadcast), the
-**operator actions** (user search, suspend, unsuspend, disable and enable channel) and
-`GET /v1/features`. The SaaS-backed ones call the SaaS S1 API (below). The public channel routes
-(live list, channel page, search, heartbeat) and the cover upload come in a later task and answer
-the generic `404` until then. Replays, rewind and chat are not available against this backend:
-`GET /v1/features` returns `{"replays_and_chat": false}` and their routes always answer
-`404 not_found`.
+The real tenant starter backend. It implements the whole of `api/openapi.yaml` on PostgreSQL and
+replaces `mock-server/` with no client change: **accounts** (sign-up, email verification, login with
+cookie or token, logout, password reset and change, `/v1/me`, delete account), the **creator channel**
+(`/v1/me/channel*`: dashboard, title and quality, cover, stream key, end broadcast), the **operator
+actions** (user search, suspend, unsuspend, disable and enable channel), the **public routes** (live
+list, channel page, search, heartbeat and viewer count) and `GET /v1/features`. The SaaS-backed ones
+call the SaaS S1 API, and live state comes from polling it (below). Replays, rewind and chat are not
+available against this backend: `GET /v1/features` returns `{"replays_and_chat": false}` and their
+routes always answer `404 not_found`.
 
 Stack: Node 22, TypeScript, Fastify 5, Kysely over `pg`, `nodemailer`, `@fastify/rate-limit`.
 Requests are validated against `api/openapi.yaml` (400 `validation_failed`); with
@@ -53,11 +52,14 @@ validated at start and the process exits listing every problem.
 | `LOG_LEVEL`                  | `info`                           | pino level; logs redact `authorization`, cookies, passwords, tokens, keys       |
 | `CONTRACT_CHECK_RESPONSES`   | `0`                              | `1` validates every response against the contract                               |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `20`                             | `/v1/auth/*` requests per client IP and minute (shared bucket)                  |
-| `RATE_LIMIT_LIVE_PER_MINUTE` | `600`                            | `GET /v1/channels/live` per client IP and minute (used in a later task)         |
+| `RATE_LIMIT_LIVE_PER_MINUTE` | `600`                            | `GET /v1/channels/live` per client IP and minute (own bucket)                   |
 | `SCRYPT_N`                   | `131072` (2^17)                  | scrypt cost N; parameters are stored with each hash                             |
 | `SAAS_BASE_URL`              | required                         | SaaS S1 API, for example `http://127.0.0.1:4020` (the fake)                     |
 | `SAAS_API_KEY`               | required                         | SaaS API key, sent as `Authorization: Bearer`; never logged                     |
 | `SAAS_RECONNECT_WINDOW_SECS` | `60`                             | `reconnect_window_secs` of every live stream the creation job makes (0 to 1800) |
+| `POLL_INTERVAL_MS`           | `2000`                           | Milliseconds between two runs of the live-state poller                          |
+| `SAAS_POLL_PAGE_SIZE`        | `100`                            | `limit` of the poller's broadcast list calls (1 to 100)                         |
+| `FAKE_SAAS_CONTROL_URL`      | unset                            | Only read by `seed`: the fake's address, to publish the demo channels           |
 
 The rate limit is in memory and per process, keyed on the client IP (`127.0.0.1` behind the Vite
 proxy, so every dev client shares one bucket).
@@ -87,7 +89,73 @@ outages.
   the stream key routes answer `409 channel_preparing`.
 - **Stream keys** are never stored or logged by the starter; they are read from the SaaS on demand.
 - The fake keeps its state in memory. After restarting it the stored stream ids are unknown (SaaS 404,
-  so those actions answer 503): recreate the database (`docker compose … down -v`).
+  so those actions answer 503). **Reset:** after a fake restart recreate the database with
+  `docker compose -f backend/compose.yaml down -v` (then `up -d --wait` again, and `seed`).
+
+## Live state: the poller
+
+There are no webhooks, so state arrives by polling. A loop in the backend process (every
+`POLL_INTERVAL_MS`, default 2 s; tests call `pollOnce()`) lists the S1 broadcasts with `status=live`
+and `status=interrupted` (all pages, `SAAS_POLL_PAGE_SIZE` per page) and stores them in `broadcasts`
+(state, renditions, `started_at`, `ended_at`). That is about one request per second, inside the S1
+rate limit, and a state change reaches the clients within about 2 s plus their own polling.
+
+- Broadcasts of a live stream that is not one of our channels are ignored.
+- A stored open broadcast that is in neither list is read with `GET /broadcasts/{id}` and the status
+  it returns is stored (so a broadcast that moved between the two list calls is not ended wrongly);
+  a 404 means ended now. This is also how a broadcast whose reconnect window passed becomes `ended`
+  (with the SaaS `ended_at`) and shows in Recent broadcasts.
+- A SaaS error is logged and the stored state stays; the next tick retries.
+- Each write holds the channel row lock, like the SaaS-backed actions, and a broadcast that an
+  action ended locally is not reopened from a stale list: when a list says open, the broadcast is
+  read again and what the SaaS answers is stored.
+- `server_url_changed` (set when the quality mode changes) is cleared when a **new** broadcast of the
+  channel is first stored with the renditions that equal the stored quality mode; the poll of the
+  running old broadcast does not clear it.
+- A broadcast that starts and ends between two polls (under 2 s) is not recorded.
+
+## Public routes
+
+- `GET /v1/channels/live`: channels that are `live` or `reconnecting` and not disabled (channel flag
+  or suspended owner), by viewer count descending then handle, at most 50 (the first is the featured
+  channel). Rate limit: `RATE_LIMIT_LIVE_PER_MINUTE` per client IP and minute, then `429 rate_limited`
+  with `Retry-After`.
+- `GET /v1/channels/{handle}`: 404 for an unknown handle, a `preparing` channel or a deleted account;
+  status `disabled` when disabled or the owner is suspended; `playback_url` is the stored SaaS URL only
+  while `live` or `reconnecting`, else `null`; `rewind` is always `false`.
+- `GET /v1/search/channels?q=`: `q` trimmed, 2 to 50 characters (else 400); case-insensitive
+  substring over handle, display name and stored title (`%`, `_` and `\` match literally); excludes
+  `preparing` and disabled channels; on-air channels first by viewers then handle, the rest by handle;
+  at most 50.
+- `POST /v1/channels/{handle}/heartbeat`: 204; the same 404 rules as the channel page (a disabled
+  channel still answers 204, as the mock). Viewer counts are in memory per channel: `viewer_id` →
+  last seen; the count is the distinct ids seen in the last 35 s, `0` unless `live` or `reconnecting`.
+  One process only; a restart resets the counts for at most 35 s.
+- Covers: `PUT /v1/me/channel/cover` (multipart field `file`, JPEG, PNG or WebP by magic bytes, at
+  most 5 MB, else 400) stores the image in the `covers` table (`bytea`) and replaces the previous one;
+  `cover_url` is the relative `/media/covers/{id}`, served with the stored content type (404 when
+  unknown).
+
+## Seed (development only)
+
+`seed` creates the demo accounts of `mock-server/README.md` ("Demo accounts": operator, `@newbie`
+unverified, `@streamer`, four live and four offline demo channels with their display names and
+titles) that do not exist yet; every password is the documented fake `Demo-Pass-1234`. It is
+idempotent (a second run creates nothing and reports what exists). Verified users get their channel
+and SaaS live stream through the creation function directly; no running backend is needed (the
+database, the SaaS and, for the unverified account's mail, SMTP must be reachable). It does not make
+simulated viewers, replays or chat (K8) and refuses to run with `NODE_ENV=production`.
+
+```sh
+# the fake and Postgres are running (see "Run locally"); publish the four demo live channels too:
+FAKE_SAAS_CONTROL_URL=http://127.0.0.1:4020 pnpm --filter backend seed
+```
+
+With `FAKE_SAAS_CONTROL_URL` set it reads the stream keys of `aurora`, `pixel_pete`, `chef_mia` and
+`lofi_luna` through the SaaS client and publishes them with the fake's `POST /_fake/publish`; the
+running backend's poller lists them as live within a few seconds. Without it the accounts are made
+and nothing is published. The command exits 1 and prints the problems when a step did not work (for
+example the SaaS is down); running it again continues.
 
 ## Test
 
@@ -97,7 +165,8 @@ pnpm --filter backend lint
 pnpm --filter backend typecheck
 ```
 
-Tests use an in-memory mailer, an injected clock, `CONTRACT_CHECK_RESPONSES=1` and the fake SaaS
+Tests use an in-memory mailer, an injected clock (shared with the in-process fake, so the reconnect
+window ends by advancing it), `pollOnce()` instead of the loop (page size 2 where paging matters), `CONTRACT_CHECK_RESPONSES=1` and the fake SaaS
 running in process on a random port (`buildFakeSaas` from the `fake-saas` workspace package, a
 `devDependency`).
 
@@ -117,10 +186,15 @@ It refuses an email that already exists (exit code 1). The database must be reac
 
 - `src/app.ts`: `buildApp({ config, db, clock, mailer }, options)`, the Fastify app factory; it opens and
   closes nothing it was given.
-- `src/routes/`: handlers by `operationId`: `accounts.ts`, `creator.ts` (`/me/channel*`), `admin.ts`
-  (operator actions), `saas-actions.ts` (row lock and SaaS-call helpers), `unavailable.ts` (always-404).
-- `src/saas/`: the S1 client (`client.ts`, `types.ts`, `errors.ts`); `src/creation.ts`: the creation job.
+- `src/routes/`: handlers by `operationId`: `accounts.ts`, `creator.ts` (`/me/channel*`), `covers.ts`
+  (cover upload and `/media/covers/{id}`), `public.ts` (live list, channel, search, heartbeat),
+  `admin.ts` (operator actions), `saas-actions.ts` (row lock and SaaS-call helpers), `unavailable.ts`
+  (always-404). Every operation of the contract has a handler (`pendingOperations` is empty).
+- `src/saas/`: the S1 client (`client.ts`, `types.ts`, `errors.ts`); `src/creation.ts`: the creation job;
+  `src/poller.ts`: the live-state poller; `src/loop.ts`: the shared loop runner; `src/viewers.ts`:
+  the viewer counts; `src/seed.ts`: the demo data.
 - `src/contract.ts`: loads `api/openapi.yaml` into Ajv validators.
 - `src/db/`: Kysely types and the migrations (`migrateToLatest`).
 - `src/mailer.ts`, `src/mail-templates.ts`: SMTP and in-memory mailers, mail texts (`zh-TW` or English).
-- `src/index.ts`: start-up (migrate, creation loop, listen); `src/cli/create-operator.ts`.
+- `src/index.ts`: start-up (migrate, creation loop, poller, listen); `src/cli/create-operator.ts`,
+  `src/cli/seed.ts`.

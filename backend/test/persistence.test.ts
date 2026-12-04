@@ -112,7 +112,14 @@ describe('create-operator', () => {
     new Promise<{ code: number | null; out: string }>((resolve) => {
       const script = fileURLToPath(new URL('../src/cli/create-operator.ts', import.meta.url));
       const child = spawn(process.execPath, ['--import', 'tsx', script, ...args], {
-        env: { PATH: process.env.PATH, DATABASE_URL: databaseUrl, SCRYPT_N: String(2 ** 14) },
+        env: {
+          PATH: process.env.PATH,
+          DATABASE_URL: databaseUrl,
+          SCRYPT_N: String(2 ** 14),
+          // required by the configuration, not used by the command
+          SAAS_BASE_URL: 'http://127.0.0.1:1',
+          SAAS_API_KEY: 'unused-fake-key',
+        },
         cwd: fileURLToPath(new URL('..', import.meta.url)),
       });
       let out = '';

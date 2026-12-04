@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/index.js';
+import { startLoop, type Loop } from './loop.js';
 import { SaasError, type SaasClient } from './saas/index.js';
 
 /** What the creation job needs (a subset of `Deps`, plus a logger). */
@@ -10,6 +11,32 @@ export interface CreationDeps {
   saas: SaasClient;
   clock: () => number;
   log: Pick<FastifyBaseLogger, 'info' | 'warn' | 'error'>;
+}
+
+/**
+ * Inserts the channel of a verified user in the `preparing` state (no SaaS stream yet, due at once);
+ * the job below creates the stream. Does nothing when the channel exists.
+ */
+export async function insertPreparingChannel(
+  db: Db,
+  userId: string,
+  now: Date,
+  extra: { title?: string | null; save_replays?: boolean } = {},
+): Promise<void> {
+  await db
+    .insertInto('channels')
+    .values({
+      user_id: userId,
+      title: extra.title ?? null,
+      save_replays: extra.save_replays ?? false,
+      cover_id: null,
+      saas_live_stream_id: null,
+      ingest_url: null,
+      playback_url: null,
+      next_attempt_at: now,
+    })
+    .onConflict((oc) => oc.column('user_id').doNothing())
+    .execute();
 }
 
 export const CREATION_INTERVAL_MS = 1000;
@@ -105,36 +132,12 @@ async function createOne(deps: CreationDeps): Promise<'none' | 'created' | 'fail
   });
 }
 
-export interface CreationLoop {
-  /** Stops scheduling and waits for the run in progress. */
-  stop(): Promise<void>;
-}
+export type CreationLoop = Loop;
 
 /** Runs `runCreationOnce` every second, never overlapping itself; unexpected errors are logged. */
 export function startCreationLoop(
   deps: CreationDeps,
   intervalMs = CREATION_INTERVAL_MS,
 ): CreationLoop {
-  let stopped = false;
-  let timer: NodeJS.Timeout | undefined;
-  let running: Promise<void> = Promise.resolve();
-
-  const schedule = (): void => {
-    if (stopped) return;
-    timer = setTimeout(() => {
-      running = runCreationOnce(deps)
-        .then(() => undefined)
-        .catch((err: unknown) => deps.log.error({ err }, 'creation job failed'))
-        .finally(schedule);
-    }, intervalMs);
-  };
-  schedule();
-
-  return {
-    async stop() {
-      stopped = true;
-      if (timer) clearTimeout(timer);
-      await running;
-    },
-  };
+  return startLoop('creation job', () => runCreationOnce(deps), intervalMs, deps.log);
 }

@@ -7,6 +7,7 @@ import { buildApp, type BuildOptions, type Backend } from '../src/app.js';
 import { loadConfig, type Config } from '../src/config.js';
 import { createDb, migrateToLatest, type Db } from '../src/db/index.js';
 import { runCreationOnce } from '../src/creation.js';
+import { pollOnce, type PollResult } from '../src/poller.js';
 import { createOperator } from '../src/operators.js';
 import { createMemoryMailer, type MemoryMailer } from '../src/mailer.js';
 import { createSaasClient, type SaasClient } from '../src/saas/index.js';
@@ -53,15 +54,21 @@ export interface FakeSaasHandle {
   v1(method: string, path: string, body?: unknown): Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** A call to a `/_fake` control. */
   control(path: string, body: unknown): Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** `/_fake/disconnect`: 200, or 404 / 409. */
+  disconnect(streamKey: string): Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** `/_fake/publish`: 200 `{live_stream_id, broadcast_id}`, or 403. */
   publish(streamKey: string): Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any
   fault(mode: 'none' | 'unavailable'): Promise<void>;
   close(): Promise<void>;
 }
 
-/** Starts the fake S1 in process on a random port (the rate limit is lifted for the tests). */
-export async function startFake(): Promise<FakeSaasHandle> {
+/**
+ * Starts the fake S1 in process on a random port (the rate limit is lifted for the tests).
+ * `clock` drives its reconnect window (default: the real clock).
+ */
+export async function startFake(clock?: () => number): Promise<FakeSaasHandle> {
   const app = buildFakeSaas({
+    clock,
     apiKey: FAKE_API_KEY,
     publicBaseUrl: 'http://localhost:4020',
     rateLimit: { perSec: 100_000, burst: 100_000 },
@@ -88,6 +95,7 @@ export async function startFake(): Promise<FakeSaasHandle> {
     v1: (method, path, body) => send(`/v1${path}`, method, body, true),
     control: (path, body) => send(`/_fake${path}`, 'POST', body),
     publish: (streamKey) => send('/_fake/publish', 'POST', { stream_key: streamKey }),
+    disconnect: (streamKey) => send('/_fake/disconnect', 'POST', { stream_key: streamKey }),
     async fault(mode) {
       await send('/_fake/fault', 'POST', { mode });
     },
@@ -120,7 +128,7 @@ export interface CallOptions {
   body?: unknown;
   token?: string;
   cookie?: string;
-  payload?: string;
+  payload?: string | Buffer;
   headers?: Record<string, string>;
 }
 
@@ -133,7 +141,11 @@ export interface TestServer extends Backend {
   saas: SaasClient;
   /** One pass of the creation job (BD10) on the injected clock; returns the streams created. */
   runCreation(): Promise<number>;
-  /** Moves the injected clock forward. */
+  /** One pass of the live-state poller (BD8) on the injected clock. */
+  poll(): Promise<PollResult>;
+  /** Publishes on the fake with the stream key of the creator `token`; returns the broadcast id. */
+  publishAs(token: string): Promise<string>;
+  /** Moves the injected clock forward (the in-process fake shares it unless one was passed in). */
   advance(secs: number): void;
   now(): number;
   call(method: string, url: string, opts?: CallOptions): Promise<Res>;
@@ -158,12 +170,12 @@ export async function makeServer(
   /** Reuse a fake (it stays open); by default each server starts its own and closes it. */
   sharedFake?: FakeSaasHandle,
 ): Promise<TestServer> {
-  const fake = sharedFake ?? (await startFake());
+  let nowMs = Date.parse('2027-01-01T00:00:00Z');
+  const clock = () => nowMs;
+  const fake = sharedFake ?? (await startFake(clock));
   const config = testConfig({ saasBaseUrl: fake.url, ...overrides }, testDb.url);
   const mailer = createMemoryMailer();
   const saas = createSaasClient({ baseUrl: config.saasBaseUrl, apiKey: config.saasApiKey });
-  let nowMs = Date.parse('2027-01-01T00:00:00Z');
-  const clock = () => nowMs;
   const backend = await buildApp({ config, db: testDb.db, clock, mailer, saas }, options);
   if (!sharedFake) backend.app.addHook('onClose', () => fake.close());
   await backend.app.ready();
@@ -265,6 +277,14 @@ export async function makeServer(
     saas,
     runCreation: () =>
       runCreationOnce({ config, db: testDb.db, saas, clock, log: backend.app.log }),
+    poll: () => pollOnce({ config, db: testDb.db, saas, clock, log: backend.app.log }),
+    async publishAs(token) {
+      const key = await call('GET', '/v1/me/channel/stream-key', { token });
+      if (key.status !== 200) throw new Error(`stream key failed: ${key.status} ${key.raw}`);
+      const pub = await fake.publish(key.body.stream_key as string);
+      if (pub.status !== 200) throw new Error(`publish failed: ${pub.status}`);
+      return pub.body.broadcast_id as string;
+    },
     newCreator,
     newOperator,
     advance: (secs) => {
@@ -283,3 +303,31 @@ export async function makeServer(
 export function cookieOf(res: Res): string {
   return String(res.headers['set-cookie']).split(';')[0] as string;
 }
+
+/** A `multipart/form-data` body with one file part (the cover upload). */
+export function multipartFile(
+  data: Buffer,
+  opts: { field?: string; filename?: string; type?: string } = {},
+): { payload: Buffer; headers: Record<string, string> } {
+  const boundary = '----testboundary7MA4YWxkTrZu0gW';
+  const head = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="${opts.field ?? 'file'}"; filename="${opts.filename ?? 'cover.png'}"\r\nContent-Type: ${opts.type ?? 'image/png'}\r\n\r\n`,
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  return {
+    payload: Buffer.concat([head, data, tail]),
+    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+  };
+}
+
+export const PNG = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  Buffer.alloc(64, 1),
+]);
+export const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 2)]);
+export const WEBP = Buffer.concat([
+  Buffer.from('RIFF'),
+  Buffer.from([0x40, 0, 0, 0]),
+  Buffer.from('WEBP'),
+  Buffer.alloc(64, 3),
+]);

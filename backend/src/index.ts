@@ -4,6 +4,7 @@ import { startCreationLoop } from './creation.js';
 import { createDb, migrateToLatest } from './db/index.js';
 import { loadDotEnv } from './env.js';
 import { loggerOptions } from './logging.js';
+import { startPollLoop } from './poller.js';
 import { createSmtpMailer } from './mailer.js';
 import { createSaasClient } from './saas/index.js';
 
@@ -24,9 +25,16 @@ async function main(): Promise<void> {
   // BD10: the creation job runs every second in this process (tests call runCreationOnce).
   const creation = startCreationLoop({ config, db, saas, clock: Date.now, log: app.log });
 
+  // BD8: the live-state poller runs every POLL_INTERVAL_MS in this process (tests call pollOnce).
+  const poller = startPollLoop(
+    { config, db, saas, clock: Date.now, log: app.log },
+    config.pollIntervalMs,
+  );
+
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
     await creation.stop();
+    await poller.stop();
     await app.close();
     await mailer.close();
     await db.destroy();

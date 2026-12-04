@@ -43,6 +43,8 @@ describe('configuration', () => {
       SAAS_BASE_URL: 'http://127.0.0.1:4020/',
       SAAS_API_KEY: 'fake-key',
       SAAS_RECONNECT_WINDOW_SECS: '120',
+      POLL_INTERVAL_MS: '500',
+      SAAS_POLL_PAGE_SIZE: '2',
     });
     expect(c).toMatchObject({
       port: 5000,
@@ -58,6 +60,8 @@ describe('configuration', () => {
       saasBaseUrl: 'http://127.0.0.1:4020',
       saasApiKey: 'fake-key',
       saasReconnectWindowSecs: 120,
+      pollIntervalMs: 500,
+      saasPollPageSize: 2,
     });
   });
 
@@ -90,6 +94,8 @@ describe('configuration', () => {
         SCRYPT_N: '3000',
         SAAS_BASE_URL: 'not a url',
         SAAS_RECONNECT_WINDOW_SECS: '-1',
+        POLL_INTERVAL_MS: '5',
+        SAAS_POLL_PAGE_SIZE: '101',
       });
       expect.unreachable();
     } catch (err) {
@@ -106,6 +112,8 @@ describe('configuration', () => {
         'SAAS_BASE_URL',
         'SAAS_API_KEY',
         'SAAS_RECONNECT_WINDOW_SECS',
+        'POLL_INTERVAL_MS',
+        'SAAS_POLL_PAGE_SIZE',
       ]) {
         expect(problems, name).toContain(name);
       }

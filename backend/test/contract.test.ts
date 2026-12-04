@@ -6,7 +6,9 @@ import {
   createTestDb,
   cookieOf,
   makeServer,
+  multipartFile,
   PASSWORD,
+  PNG,
   type TestDb,
   type TestServer,
 } from './helpers.js';
@@ -19,7 +21,7 @@ afterAll(async () => {
   await testDb.drop();
 });
 
-/** Every operation implemented so far; later tasks extend it as they remove `pendingOperations`. */
+/** Every operation of the contract: none is pending any more. */
 const IMPLEMENTED = [
   'signup',
   'verifyEmail',
@@ -43,6 +45,11 @@ const IMPLEMENTED = [
   'unsuspendUser',
   'disableChannel',
   'enableChannel',
+  'listLiveChannels',
+  'getChannel',
+  'searchChannels',
+  'sendHeartbeat',
+  'uploadMyChannelCover',
   ...alwaysNotFound,
 ].sort();
 
@@ -119,9 +126,9 @@ describe('every implemented operation with response validation', () => {
       { scryptN: s.config.scryptN },
     );
     const op = await s.login('op@example.com');
-    const found = await s.call('GET', '/v1/admin/users?q=Walker', { token: op });
-    step(found, 200);
-    expect(found.body.data).toEqual([
+    const foundUsers = await s.call('GET', '/v1/admin/users?q=Walker', { token: op });
+    step(foundUsers, 200);
+    expect(foundUsers.body.data).toEqual([
       {
         id: expect.any(String),
         email,
@@ -133,7 +140,7 @@ describe('every implemented operation with response validation', () => {
         channel_disabled: false,
       },
     ]);
-    expect(found.body.next_cursor).toBeNull();
+    expect(foundUsers.body.next_cursor).toBeNull();
 
     // Creator and SaaS-backed operations (T4a), against the fake S1
     expect(await s.runCreation()).toBeGreaterThanOrEqual(1);
@@ -168,6 +175,43 @@ describe('every implemented operation with response validation', () => {
     step(ended, 200);
     expect(ended.body.status).toBe('offline');
     step(await s.call('POST', '/v1/me/channel/end-broadcast', { token: owner }), 409);
+
+    // Public routes, cover and viewer count (T4b)
+    const cover = await s.call('PUT', '/v1/me/channel/cover', {
+      token: owner,
+      ...multipartFile(PNG),
+    });
+    step(cover, 200);
+    expect(cover.body.cover_url).toMatch(/^\/media\/covers\//);
+    const viewerId = '22222222-2222-4222-8222-222222222222';
+    step(
+      await s.call('POST', '/v1/channels/Walker/heartbeat', { body: { viewer_id: viewerId } }),
+      204,
+    );
+    step(
+      await s.call('POST', '/v1/channels/nobody/heartbeat', { body: { viewer_id: viewerId } }),
+      404,
+    );
+    const publicView = await s.call('GET', '/v1/channels/walker');
+    step(publicView, 200);
+    expect(publicView.body).toEqual({
+      handle: 'walker',
+      display_name: 'Walker W',
+      title: 'Walking',
+      cover_url: cover.body.cover_url,
+      status: 'offline',
+      viewer_count: 0,
+      playback_url: null,
+      rewind: false,
+    });
+    step(await s.call('GET', '/v1/channels/nobody'), 404);
+    const live = await s.call('GET', '/v1/channels/live');
+    step(live, 200);
+    expect(live.body).toEqual({ data: [], next_cursor: null });
+    const found = await s.call('GET', '/v1/search/channels?q=walk');
+    step(found, 200);
+    expect(found.body.data.map((c: { handle: string }) => c.handle)).toEqual(['walker']);
+    step(await s.call('GET', '/v1/search/channels?q=w'), 400);
     const operatorUser = (id: string, action: string) =>
       s.call('POST', `/v1/admin/users/${id}/${action}`, { token: op });
     const operatorChannel = (action: string) =>
@@ -216,7 +260,8 @@ describe('every implemented operation with response validation', () => {
   it('exercised exactly the implemented operations; the rest is pending', () => {
     expect([...s.exercised].sort()).toEqual(IMPLEMENTED);
     const all = s.contract.operations.map((o) => o.operationId).sort();
-    expect([...IMPLEMENTED, ...pendingOperations].sort()).toEqual(all);
+    expect(IMPLEMENTED).toEqual(all);
+    expect(pendingOperations).toEqual([]);
   });
 });
 
@@ -315,15 +360,13 @@ describe('contract enforcement', () => {
     await s.app.close();
   });
 
-  it('returns a 404 problem for unknown routes, including the ones of later tasks', async () => {
+  it('returns a 404 problem for unknown routes', async () => {
     const s = await makeServer(testDb);
     for (const [method, url] of [
       ['GET', '/v1/does-not-exist'],
       ['DELETE', '/v1/me'],
-      ['GET', '/v1/channels/live'],
-      ['GET', '/v1/channels/aurora'],
-      ['GET', '/v1/search/channels?q=au'],
-      ['PUT', '/v1/me/channel/cover'],
+      ['GET', '/v1/channels/live/more'],
+      ['GET', '/media/covers/unknown'],
       ['GET', '/elsewhere'],
     ]) {
       const res = await s.call(method as string, url as string);

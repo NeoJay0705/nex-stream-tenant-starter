@@ -4,6 +4,7 @@ import type { Db } from './db/index.js';
 import type { UserRow } from './db/schema.js';
 import type { Mailer } from './mailer.js';
 import type { SaasClient } from './saas/index.js';
+import type { ViewerTracker } from './viewers.js';
 
 /** The injectable dependencies of the application. */
 export interface Deps {
@@ -18,6 +19,8 @@ export interface Deps {
 
 export interface AppContext extends Deps {
   log: FastifyBaseLogger;
+  /** Viewer counts in memory (BD14). */
+  viewers: ViewerTracker;
   /** Runs `work` detached from the request; failures are logged. `app.close()` waits for it. */
   background(work: () => Promise<void>, what: string): void;
   /** A password hash with the configured cost, used to equalise the timing of unknown logins. */
