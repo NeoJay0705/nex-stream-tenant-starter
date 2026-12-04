@@ -31,4 +31,4 @@ accounts are open).
 
 `scripts/screenshots.mjs [dir]` takes review screenshots of the public and settings pages, and
 `scripts/screenshots-creator.mjs [dir]` those of the creator pages (dashboard states, settings,
-guide); both need the mock and the dev server running.
+guide), and `scripts/screenshots-admin.mjs [dir]` those of the operator console; all need the mock and the dev server running.

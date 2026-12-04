@@ -145,7 +145,7 @@ test.describe('A3 accounts and guards', () => {
     await expectLoggedIn(page);
     await page.goto('/admin');
     await expect(page.getByTestId('not-found')).toBeVisible();
-    await expect(page.getByTestId('admin-placeholder')).toHaveCount(0);
+    await expect(page.getByTestId('admin-page')).toHaveCount(0);
     await page.getByTestId('account-menu-button').click();
     await expect(page.getByRole('menuitem', { name: 'My channel' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Operator console' })).toHaveCount(0);
@@ -156,7 +156,7 @@ test.describe('A3 accounts and guards', () => {
     await logIn(page, 'operator@example.com');
     await expectLoggedIn(page);
     await page.goto('/admin');
-    await expect(page.getByTestId('admin-placeholder')).toBeVisible();
+    await expect(page.getByTestId('admin-page')).toBeVisible();
     await page.getByTestId('account-menu-button').click();
     await expect(page.getByRole('menuitem', { name: 'Operator console' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'My channel' })).toHaveCount(0);
