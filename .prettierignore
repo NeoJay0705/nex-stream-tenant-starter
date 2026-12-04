@@ -8,5 +8,6 @@ build/
 coverage/
 mock-server/media/
 mock-server/.data/
+fake-saas/media/
 web/
 app/

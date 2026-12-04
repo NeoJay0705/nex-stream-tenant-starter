@@ -1,4 +1,5 @@
 packages:
+  - fake-saas
   - mock-server
   - web
 allowBuilds:

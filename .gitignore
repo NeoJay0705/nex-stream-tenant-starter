@@ -25,3 +25,4 @@ test-results/
 # mock server runtime data and generated HLS output
 mock-server/.data/
 mock-server/media/hls/
+fake-saas/media/hls/

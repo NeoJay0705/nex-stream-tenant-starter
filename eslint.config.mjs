@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/build/**',
       '**/coverage/**',
       'mock-server/media/**',
+      'fake-saas/media/**',
       'app/**',
       'api/**',
       'docs/**',

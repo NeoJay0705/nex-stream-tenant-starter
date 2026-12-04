@@ -1,0 +1,29 @@
+{
+  "name": "fake-saas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fake of the nex-stream SaaS S1 tenant API (for developing and testing the starter backend)",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "gen:hls": "sh ../scripts/gen-test-hls.sh media/hls",
+    "dev": "sh ../scripts/gen-test-hls.sh --if-missing media/hls && tsx watch src/index.ts",
+    "start": "sh ../scripts/gen-test-hls.sh --if-missing media/hls && tsx src/index.ts",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fastify": "5.12.8"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "vitest": "5.1.2"
+  }
+}
