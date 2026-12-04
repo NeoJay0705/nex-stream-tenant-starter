@@ -30,4 +30,7 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 | User check 1 | Approved by the user (visual direction, brand name "Nexlive") |
 | T4 | Done (`06b5c46`) |
 | T7 | Done (`7ba6438`) |
+| T5 | Done (`10290d0`) |
+| T8 | Stage 1 done (`5df6995`): host tests, APK, on-device tests written; stage 2 (emulator run) waits for T6b |
 | T6b | Waiting for the user to enable SVM in the BIOS |
+| T9 | Review run before T6b/T8 stage 2 (only verification remains); a delta review follows if stage 2 changes code |
