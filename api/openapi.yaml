@@ -266,6 +266,8 @@ paths:
           $ref: '#/components/responses/ValidationOrInvalidPassword'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
   /channels/live:
     get:
       tags: [Channels]
@@ -314,6 +316,25 @@ paths:
                 $ref: '#/components/schemas/PublicChannelList'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /features:
+    get:
+      tags: [Channels]
+      operationId: getFeatures
+      summary: Get the available features
+      description: |
+        `replays_and_chat` covers replays (channel and creator Replays, the replay page), rewind,
+        live chat, chat moderation and chat replay. When false, these routes answer 404 `not_found`
+        and clients hide the features.
+      security: []
+      responses:
+        '200':
+          description: The available features.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Features'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /channels/{handle}:
@@ -492,6 +513,8 @@ paths:
           $ref: '#/components/responses/EmailNotVerified'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
   /me/channel/cover:
     put:
       tags: [Creator]
@@ -551,6 +574,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/ChannelPreparing'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
   /me/channel/stream-key/reset:
     post:
       tags: [Creator]
@@ -572,6 +597,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/ChannelPreparing'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
   /me/channel/end-broadcast:
     post:
       tags: [Creator]
@@ -595,6 +622,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/NotLive'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
   /me/channel/replays:
     get:
       tags: [Creator]
@@ -776,6 +805,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
   /admin/users/{id}/unsuspend:
     post:
       tags: [Operator]
@@ -797,6 +828,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
   /admin/channels/{handle}/disable:
     post:
       tags: [Operator]
@@ -818,6 +851,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
   /admin/channels/{handle}/enable:
     post:
       tags: [Operator]
@@ -839,6 +874,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/SaasUnavailable'
 components:
   securitySchemes:
     cookieAuth:
@@ -979,8 +1016,14 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    SaasUnavailable:
+      description: The SaaS did not complete the action; nothing changed. `code` is `saas_unavailable`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     TooManyRequests:
-      description: Rate limit exceeded (production only; the mock does not enforce it). `code` is `rate_limited`.
+      description: Rate limit exceeded (the backend enforces it on the auth routes and `GET /channels/live`; the mock does not). `code` is `rate_limited`.
       headers:
         Retry-After:
           description: Seconds to wait before retrying.
@@ -992,6 +1035,17 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    Features:
+      type: object
+      description: Optional features of the deployment.
+      required: [replays_and_chat]
+      additionalProperties: false
+      properties:
+        replays_and_chat:
+          type: boolean
+          description: |
+            True when replays, rewind, live chat, chat moderation and chat replay are available.
+            When false, their routes answer 404 `not_found` and clients hide them.
     Problem:
       type: object
       description: RFC 9457 problem details.
@@ -1042,6 +1096,7 @@ components:
         - `channel_preparing`: stream-key routes while the channel is preparing (409).
         - `not_live`: end-broadcast when not live (409).
         - `rate_limited`: too many requests (429, with `Retry-After`).
+        - `saas_unavailable`: the SaaS did not complete the action (503).
         The list is open: clients must handle an unknown code as a generic error of its HTTP status.
     SignupRequest:
       type: object

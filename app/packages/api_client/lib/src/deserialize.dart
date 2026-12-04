@@ -8,6 +8,7 @@ import 'package:api_client/src/model/chat_ban_list.dart';
 import 'package:api_client/src/model/chat_token.dart';
 import 'package:api_client/src/model/creator_channel.dart';
 import 'package:api_client/src/model/delete_account_request.dart';
+import 'package:api_client/src/model/features.dart';
 import 'package:api_client/src/model/field_error.dart';
 import 'package:api_client/src/model/heartbeat_request.dart';
 import 'package:api_client/src/model/login_request.dart';
@@ -70,6 +71,8 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           
         case 'DeleteAccountRequest':
           return DeleteAccountRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'Features':
+          return Features.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'FieldError':
           return FieldError.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'HeartbeatRequest':

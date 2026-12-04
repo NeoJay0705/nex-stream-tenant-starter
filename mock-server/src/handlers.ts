@@ -215,6 +215,8 @@ export const handlers = {
   // ---- Channels ----
   listLiveChannels: ({ domain }) => ok({ data: domain.liveChannels(), next_cursor: null }),
 
+  getFeatures: () => ok({ replays_and_chat: true }),
+
   getChannel: ({ domain, params }) =>
     ok(domain.publicView(domain.publicChannel(params.handle ?? ''))),
 

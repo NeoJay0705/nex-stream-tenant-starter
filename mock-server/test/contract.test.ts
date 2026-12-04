@@ -96,6 +96,9 @@ describe('A1: every contract operation with response validation', () => {
     step(channel, 200);
     expect(channel.body).toMatchObject({ status: 'live', viewer_count: 1, title: 'My show' });
     step(await s.call('GET', '/v1/channels/live'), 200);
+    const features = await s.call('GET', '/v1/features');
+    step(features, 200);
+    expect(features.body).toEqual({ replays_and_chat: true });
     expect(channel.body).toMatchObject({
       rewind: true,
       playback_url: '/media/hls/dvr/walker.m3u8',

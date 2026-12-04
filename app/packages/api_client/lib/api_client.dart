@@ -29,6 +29,7 @@ export 'package:api_client/src/model/chat_token.dart';
 export 'package:api_client/src/model/creator_channel.dart';
 export 'package:api_client/src/model/creator_channel_status.dart';
 export 'package:api_client/src/model/delete_account_request.dart';
+export 'package:api_client/src/model/features.dart';
 export 'package:api_client/src/model/field_error.dart';
 export 'package:api_client/src/model/heartbeat_request.dart';
 export 'package:api_client/src/model/login_request.dart';

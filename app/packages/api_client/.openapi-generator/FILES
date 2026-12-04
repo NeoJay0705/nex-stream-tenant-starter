@@ -25,6 +25,7 @@ lib/src/model/chat_token.dart
 lib/src/model/creator_channel.dart
 lib/src/model/creator_channel_status.dart
 lib/src/model/delete_account_request.dart
+lib/src/model/features.dart
 lib/src/model/field_error.dart
 lib/src/model/heartbeat_request.dart
 lib/src/model/login_request.dart
