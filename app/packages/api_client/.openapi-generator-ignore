@@ -1,0 +1,9 @@
+# Managed by scripts/gen-dart-client.sh. Files below are maintained by hand.
+pubspec.yaml
+build.yaml
+analysis_options.yaml
+README.md
+test/**
+doc/**
+.gitignore
+git_push.sh

@@ -1,0 +1,4 @@
+tags:
+  integration:
+    # Needs Node and the mock server (started by the test on port 4011); runs on the Linux host, not an emulator.
+    timeout: 3x

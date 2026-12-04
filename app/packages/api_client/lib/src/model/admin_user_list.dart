@@ -1,0 +1,76 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:api_client/src/model/admin_user.dart';
+import 'package:copy_with_extension/copy_with_extension.dart';
+import 'package:json_annotation/json_annotation.dart';
+
+part 'admin_user_list.g.dart';
+
+
+@CopyWith()
+@JsonSerializable(
+  checked: true,
+  createToJson: true,
+  disallowUnrecognizedKeys: false,
+  explicitToJson: true,
+)
+class AdminUserList {
+  /// Returns a new [AdminUserList] instance.
+  AdminUserList({
+
+    required  this.data,
+
+    required  this.nextCursor,
+  });
+
+  @JsonKey(
+    
+    name: r'data',
+    required: true,
+    includeIfNull: false,
+  )
+
+
+  final List<AdminUser> data;
+
+
+
+      /// Always null in iteration 1.
+  @JsonKey(
+    
+    name: r'next_cursor',
+    required: true,
+    includeIfNull: true,
+  )
+
+
+  final String? nextCursor;
+
+
+
+
+
+    @override
+    bool operator ==(Object other) => identical(this, other) || other is AdminUserList &&
+      other.data == data &&
+      other.nextCursor == nextCursor;
+
+    @override
+    int get hashCode =>
+        data.hashCode +
+        (nextCursor == null ? 0 : nextCursor.hashCode);
+
+  factory AdminUserList.fromJson(Map<String, dynamic> json) => _$AdminUserListFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AdminUserListToJson(this);
+
+  @override
+  String toString() {
+    return toJson().toString();
+  }
+
+}
+

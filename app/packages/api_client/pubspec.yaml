@@ -1,0 +1,18 @@
+# Maintained by hand (listed in .openapi-generator-ignore, scripts/gen-dart-client.sh does not overwrite it).
+name: api_client
+version: 1.0.0
+description: Dart client of the tenant starter API, generated from api/openapi.yaml (dart-dio, json_serializable).
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  dio: ^5.9.0
+  copy_with_extension: ^7.1.0
+  json_annotation: ^4.9.0
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  copy_with_extension_gen: ^7.1.0
+  json_serializable: ^6.9.3
