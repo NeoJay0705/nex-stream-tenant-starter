@@ -143,6 +143,7 @@ test('BA7 3: publish → listed on home, plays cross-origin, replays / chat hidd
   // Replays and chat are hidden against the backend.
   await expect(page.getByTestId('chat-panel')).toHaveCount(0);
   await expect(page.getByTestId('replays-section')).toHaveCount(0);
+  await expect(page.getByTestId('rewind-bar')).toHaveCount(0);
   await page.goto(`/@${HANDLE}/replays/x`);
   await expect(page.getByTestId('replay-not-found')).toBeVisible();
 

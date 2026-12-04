@@ -60,7 +60,9 @@ test.describe('K1 features off', () => {
     await page.goto('/creator');
     await expect(page.getByTestId('creator-page')).toBeVisible();
     const rows = page.getByTestId('recent-broadcast');
-    await expect(rows.first()).toHaveAttribute('data-replay', 'ready');
+    // K1: no replay state badge either (the row keeps its date, duration and state)
+    await expect(rows.first()).toHaveAttribute('data-replay', 'none');
+    await expect(page.getByTestId('recent-broadcast-replay')).toHaveCount(0);
     await expect(page.getByTestId('recent-broadcast-link')).toHaveCount(0);
     await expect(page.getByTestId('creator-nav-dashboard')).toBeVisible();
     await expect(page.getByTestId('creator-nav-replays')).toHaveCount(0);

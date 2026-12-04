@@ -200,6 +200,7 @@ function BroadcastRow({ b, now, handle }: { b: Broadcast; now: number; handle: s
   // K1: without replays the rows stay, but nothing links to a replay.
   const replaysOn = useReplaysAndChat() === 'on';
   const to = replaysOn ? replayTarget(b, handle) : null;
+  const replay = replaysOn ? b.replay : null;
   const content = (
     <>
       <span className="min-w-0 font-medium break-words">{date}</span>
@@ -214,16 +215,16 @@ function BroadcastRow({ b, now, handle }: { b: Broadcast; now: number; handle: s
         >
           {label}
         </span>
-        {b.replay && (
+        {replay && (
           <span
-            className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${REPLAY_TONE[b.replay.state]}`}
+            className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${REPLAY_TONE[replay.state]}`}
             data-testid="recent-broadcast-replay"
-            data-replay-state={b.replay.state}
+            data-replay-state={replay.state}
           >
             {t(
-              b.replay.state === 'ready'
+              replay.state === 'ready'
                 ? 'creatorRecentWatch'
-                : b.replay.state === 'processing'
+                : replay.state === 'processing'
                   ? 'replayStateProcessing'
                   : 'replayStateFailed',
             )}
@@ -234,7 +235,7 @@ function BroadcastRow({ b, now, handle }: { b: Broadcast; now: number; handle: s
   );
   const row = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3';
   return (
-    <li data-testid="recent-broadcast" data-state={b.state} data-replay={b.replay?.state ?? 'none'}>
+    <li data-testid="recent-broadcast" data-state={b.state} data-replay={replay?.state ?? 'none'}>
       {to ? (
         <Link
           to={to}

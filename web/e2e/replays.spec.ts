@@ -213,6 +213,11 @@ test.describe('B4 creator replays', () => {
     // Newest first: processing → creator Replays.
     const newest = rows.first();
     await expect(newest).toHaveAttribute('data-replay', 'processing');
+    // Features on: the replay state badge shows (N6).
+    await expect(newest.getByTestId('recent-broadcast-replay')).toHaveAttribute(
+      'data-replay-state',
+      'processing',
+    );
     await expect(newest.getByTestId('recent-broadcast-link')).toHaveAttribute(
       'href',
       '/creator/replays',
