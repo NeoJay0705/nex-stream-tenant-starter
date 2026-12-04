@@ -4,28 +4,32 @@ A demo / template **tenant** of the nex-stream live-streaming SaaS. It shows how
 product on the starter backend API: a web app and a mobile app (brand "Nexlive") where creators sign up,
 get a channel and an ingest address, and viewers watch live channels.
 
-Iteration 1 runs against a **mock of the starter backend** (`mock-server/`) that implements the API
+Iterations 1 and 2 run against a **mock of the starter backend** (`mock-server/`) that implements the API
 contract in [`api/openapi.yaml`](api/openapi.yaml). The real backend replaces the mock later without
-client changes.
+client changes, except for the live chat: its service is a second, SaaS-side contract
+([`api/chat-protocol.md`](api/chat-protocol.md)) that the mock plays in the same process.
 
-| Part                   | What it is                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| Viewers                | Home with live channels, channel page with HLS playback, viewer count and live status            |
-| Creators               | Sign up, verify email, dashboard (ingest URL, stream key, status), channel settings, setup guide |
-| Operators (web only)   | Operator console: find a user, disable / enable a channel, suspend / unsuspend an account        |
-| Accounts and languages | Email + password, password reset, profile and language (zh-TW and English) in web and app        |
+| Part                   | What it is                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------- |
+| Viewers                | Home with live channels, channel page with HLS playback, viewer count and live status         |
+| Replays and rewind     | Replays on the channel page, replay page, rewind in a live stream's DVR window (web)          |
+| Live chat              | Chat beside the player (web): verified users post, guests read, the owner deletes and bans    |
+| Search                 | Header search box (web): channels by handle, display name or title                            |
+| Creators               | Sign up, verify email, dashboard, channel settings, Replays screen, banned users, setup guide |
+| Operators (web only)   | Operator console: find a user, disable / enable a channel, suspend / unsuspend an account     |
+| Accounts and languages | Email + password, password reset, profile and language (zh-TW and English) in web and app     |
 
 ## Repository layout
 
-| Path                          | Content                                                                                      |
-| ----------------------------- | -------------------------------------------------------------------------------------------- |
-| [`api/`](api)                 | `openapi.yaml`, the API contract (source of truth)                                           |
-| [`mock-server/`](mock-server) | Stateful in-memory mock of the starter backend (Fastify, validates the contract)             |
-| [`web/`](web)                 | React + Vite + TypeScript web app and its Playwright E2E tests                               |
-| [`app/`](app)                 | Flutter app for Android and iOS, with the generated Dart client in `app/packages/api_client` |
-| [`design/`](design)           | Design tokens (`tokens.json`), the source of the web CSS and the Dart theme                  |
-| [`scripts/`](scripts)         | Token generator, test HLS generator, Dart client generator                                   |
-| [`docs/`](docs)               | Requirements, design and task documents                                                      |
+| Path                          | Content                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| [`api/`](api)                 | `openapi.yaml` (the API contract, source of truth); `chat-protocol.md` + schema (the chat contract) |
+| [`mock-server/`](mock-server) | Stateful in-memory mock of the starter backend (Fastify, validates the contract)                    |
+| [`web/`](web)                 | React + Vite + TypeScript web app and its Playwright E2E tests                                      |
+| [`app/`](app)                 | Flutter app for Android and iOS, with the generated Dart client in `app/packages/api_client`        |
+| [`design/`](design)           | Design tokens (`tokens.json`), the source of the web CSS and the Dart theme                         |
+| [`scripts/`](scripts)         | Token generator, test HLS generator, Dart client generator                                          |
+| [`docs/`](docs)               | Requirements, design and task documents                                                             |
 
 ## Prerequisites
 
@@ -44,12 +48,20 @@ pnpm --filter mock-server dev   # mock API on :4010 (generates demo HLS segments
 pnpm --filter web dev           # web app on http://localhost:5173
 ```
 
-The dev server proxies `/v1` and `/media` to the mock. Open <http://localhost:4010/dev> for the mock's
+The dev server proxies `/v1`, `/media` and `/chat` (the chat WebSocket and chat replay) to the mock. Open <http://localhost:4010/dev> for the mock's
 dev page (mailbox with the verification and reset links, live / offline switches, reset).
 
 **Demo accounts:** the seeded accounts (operator, unverified user, streamer, demo channels) and their
 fake shared password are listed in [`mock-server/README.md`](mock-server/README.md#demo-accounts).
 Sign-up works too: the verification mail appears in the dev page mailbox.
+
+**Replays, chat and search (iteration 2):** every seeded channel has ready replays with a chat replay.
+The seeded live channels run simulated chatters (`MOCK_DRIFT=0` turns them off). To try the chat, log in
+as a seeded user (for example `streamer@example.com`) and open a live channel such as `/@aurora`; log in
+as that channel's owner (`aurora@example.com`) to delete messages and ban users, and manage the list in
+Channel settings → Banned users. Log out to read as a guest. The chat client lives in
+[`web/src/chat/`](web/src/chat) (WebSocket, token renewal, reconnect, chat replay paging); the frames,
+close codes and posting rules are in [`api/chat-protocol.md`](api/chat-protocol.md).
 
 ### From other devices on the LAN
 
@@ -120,6 +132,8 @@ Generated files are committed; run these after changing their sources.
 
 - Requirements: [`docs/20261203-2340_tenant-starter-ui_requirements.md`](docs/20261203-2340_tenant-starter-ui_requirements.md)
 - Design (decisions, API overview, acceptance tests): [`docs/20261204-0120_tenant-starter-ui_design.md`](docs/20261204-0120_tenant-starter-ui_design.md)
+- Iteration 2 (replays, rewind, live chat, search): [requirements](docs/20261204-1410_tenant-starter-replay-chat-search_requirements.md), [design](docs/20261204-1500_tenant-starter-replay-chat-search_design.md)
+- Chat contract (WebSocket frames, close codes, posting rules, chat replay): [`api/chat-protocol.md`](api/chat-protocol.md) with the JSON Schema [`api/chat-protocol.schema.json`](api/chat-protocol.schema.json)
 - Tasks: [`docs/20261204-0120_tenant-starter-ui_tasks.md`](docs/20261204-0120_tenant-starter-ui_tasks.md)
 - Reviews: [requirements](docs/20261204-0100_tenant-starter-ui_requirements-review.md), [design](docs/20261204-0130_tenant-starter-ui_design-review.md)
 - Per package: [`web/README.md`](web/README.md), [`mock-server/README.md`](mock-server/README.md), [`app/README.md`](app/README.md)

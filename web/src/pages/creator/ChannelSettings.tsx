@@ -4,9 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { call, errorMessage } from '../../api/errors';
+import { CHAT_BANS_KEY, useChatBans } from '../../api/queries';
 import type { CreatorChannel, Me, QualityMode } from '../../api/types';
 import { Cover } from '../../components/Cover';
-import { Alert, Button, Field } from '../../components/ui';
+import { Alert, Button, Field, Skeleton } from '../../components/ui';
+import { useLanguage } from '../../i18n/useLanguage';
 import { CreatorShell, MY_CHANNEL_KEY, WithChannel } from './parts';
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -292,6 +294,96 @@ function SaveReplaysSwitch({ channel }: { channel: CreatorChannel }) {
   );
 }
 
+/** R7: users banned from the chat room, with unban and "load more". */
+function BannedUsers() {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
+  const qc = useQueryClient();
+  const q = useChatBans();
+  const unban = useMutation({
+    mutationFn: (userId: string) =>
+      call(
+        api.DELETE('/me/channel/chat/bans/{user_id}', { params: { path: { user_id: userId } } }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAT_BANS_KEY }),
+  });
+  const bans = q.data;
+  if (!bans) {
+    return q.isError ? (
+      <div className="flex flex-col items-start gap-3">
+        <Alert tone="error">{errorMessage(t, q.error)}</Alert>
+        <button type="button" className="btn btn-ghost" onClick={() => void q.refetch()}>
+          {t('commonRetry')}
+        </button>
+      </div>
+    ) : (
+      <div aria-hidden="true">
+        <Skeleton className="h-12 w-full" />
+      </div>
+    );
+  }
+  if (bans.length === 0) {
+    return (
+      <p className="text-sm text-muted" data-testid="bans-empty">
+        {t('chBansEmpty')}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {unban.error && <Alert tone="error">{errorMessage(t, unban.error)}</Alert>}
+      <ul className="divide-y divide-line" data-testid="bans-list">
+        {bans.map((b) => (
+          <li
+            key={b.user_id}
+            className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3"
+            data-testid="ban-row"
+            data-user={b.user_id}
+          >
+            <div className="min-w-0">
+              <p className="font-medium break-words" data-testid="ban-name">
+                {b.display_name}
+              </p>
+              <p className="text-sm text-muted">
+                {t('chBansBannedAt', {
+                  date: new Intl.DateTimeFormat(locale, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }).format(Date.parse(b.banned_at)),
+                })}
+              </p>
+            </div>
+            <Button
+              type="button"
+              className="btn btn-ghost"
+              busy={unban.isPending && unban.variables === b.user_id}
+              disabled={unban.isPending}
+              aria-label={t('chBansUnbanAria', { name: b.display_name })}
+              data-testid="ban-unban"
+              onClick={() => unban.mutate(b.user_id)}
+            >
+              {t('chBansUnban')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {q.hasNextPage && (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            className="btn btn-ghost"
+            busy={q.isFetchingNextPage}
+            data-testid="bans-load-more"
+            onClick={() => void q.fetchNextPage()}
+          >
+            {t('commonLoadMore')}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ChannelSettings({ me }: { me: Me }) {
   const { t } = useTranslation();
   return (
@@ -322,6 +414,9 @@ export function ChannelSettings({ me }: { me: Me }) {
               testId="settings-replays"
             >
               <SaveReplaysSwitch channel={channel} />
+            </Section>
+            <Section title={t('chBansSection')} help={t('chBansHelp')} testId="settings-bans">
+              <BannedUsers />
             </Section>
           </>
         )}

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, logIn, test } from './helpers';
+import { apiSession, expect, logIn, logInByApi, test } from './helpers';
 
 /** No horizontal overflow, and the header search box lies inside the 360 px viewport. */
 async function expectFits(page: Page) {
@@ -58,8 +58,56 @@ test.describe('A11 360 px width', () => {
     await page.goto('/@aurora');
     await expect(page.getByTestId('rewind-bar')).toBeVisible();
     await expect(page.getByTestId('replay-card').first()).toBeVisible();
+    await expect(page.getByTestId('chat-panel')).toHaveAttribute('data-status', 'open');
     await expectFits(page);
   });
+
+  for (const locale of ['en', 'zh-TW']) {
+    test.describe(`channel chat ${locale}`, () => {
+      test.use({ locale });
+      test(`B9 channel page with chat, long messages and the owner menu has no horizontal scroll (${locale})`, async ({
+        page,
+        browser,
+      }) => {
+        // Another user posts an unbreakable 200-character message and a long sentence.
+        const other = await browser.newContext({ locale });
+        try {
+          const poster = await other.newPage();
+          await logInByApi(poster, 'streamer@example.com');
+          await poster.goto('/@aurora');
+          await expect(poster.getByTestId('chat-panel')).toHaveAttribute('data-status', 'open');
+          await poster.getByTestId('chat-input').fill('W'.repeat(200));
+          await poster.getByTestId('chat-input').press('Enter');
+          await poster.waitForTimeout(1100);
+          await poster.getByTestId('chat-input').fill('long words '.repeat(18).trim());
+          await poster.getByTestId('chat-input').press('Enter');
+
+          // The owner (menu button on each message) at 360 px.
+          await logInByApi(page, 'aurora@example.com');
+          await page.goto('/@aurora');
+          await expect(page.getByTestId('chat-message')).toHaveCount(2);
+          await page.getByTestId('chat-message-menu').first().click();
+          await expect(page.getByTestId('chat-message-menu-items')).toBeVisible();
+          await expectFits(page);
+          const chat = await page.getByTestId('chat-panel').boundingBox();
+          expect(chat?.x).toBeGreaterThanOrEqual(0);
+          expect((chat?.x ?? 0) + (chat?.width ?? 0)).toBeLessThanOrEqual(360);
+          // Guest view of the same chat (prompt instead of the composer).
+          const guest = await browser.newContext({ locale, viewport: { width: 360, height: 780 } });
+          try {
+            const g = await guest.newPage();
+            await g.goto('/@aurora');
+            await expect(g.getByTestId('chat-login-prompt')).toBeVisible();
+            await expectFits(g);
+          } finally {
+            await guest.close();
+          }
+        } finally {
+          await other.close();
+        }
+      });
+    });
+  }
 
   for (const locale of ['en', 'zh-TW']) {
     test.describe(`replay page ${locale}`, () => {
@@ -70,10 +118,34 @@ test.describe('A11 360 px width', () => {
         };
         await page.goto(`/@streamer/replays/${list.data[0]?.id}`);
         await expect(page.getByTestId('replay-page')).toBeVisible();
+        await expect(page.getByTestId('chat-replay-panel')).toBeVisible();
+        // Play to the end of the chat: the panel is full of messages.
+        await page.getByTestId('replay-video').evaluate((v: HTMLVideoElement) => {
+          v.pause();
+          v.currentTime = 24 * 3600;
+        });
+        await expect(
+          page.getByTestId('chat-replay-list').getByTestId('chat-message').first(),
+        ).toBeVisible();
         await expectFits(page);
       });
     });
   }
+
+  test('B9 channel settings with banned users has no horizontal scroll', async ({ page }) => {
+    const owner = await apiSession('streamer@example.com');
+    for (const email of ['aurora@example.com', 'pixel_pete@example.com']) {
+      const user = await apiSession(email);
+      const me = (await (await user.get('/v1/me')).json()) as { id: string };
+      expect((await owner.put(`/v1/me/channel/chat/bans/${me.id}`)).status()).toBe(204);
+      await user.dispose();
+    }
+    await owner.dispose();
+    await logIn(page, 'streamer@example.com');
+    await page.goto('/creator/settings');
+    await expect(page.getByTestId('ban-row')).toHaveCount(2);
+    await expectFits(page);
+  });
 
   for (const [name, path, ready] of [
     ['creator replays', '/creator/replays', 'my-replay'],

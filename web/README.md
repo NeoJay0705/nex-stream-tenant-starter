@@ -1,7 +1,7 @@
 # web
 
 React + Vite + TypeScript tenant starter app (design D4). It talks to the API of `api/openapi.yaml`
-(the mock server in `mock-server/` for now) through the dev server proxy (`/v1`, `/media`).
+(the mock server in `mock-server/` for now) through the dev server proxy (`/v1`, `/media`, and `/chat` with WebSocket support for the live chat and the chat replay).
 
 ```sh
 pnpm install
@@ -31,4 +31,6 @@ accounts are open).
 
 `scripts/screenshots.mjs [dir]` takes review screenshots of the public and settings pages, and
 `scripts/screenshots-creator.mjs [dir]` those of the creator pages (dashboard states, settings,
-guide), and `scripts/screenshots-admin.mjs [dir]` those of the operator console; all need the mock and the dev server running.
+guide), `scripts/screenshots-admin.mjs [dir]` those of the operator console, `scripts/screenshots-replays.mjs [dir]` those of search, replays and rewind, and `scripts/screenshots-chat.mjs [dir]` those of the live chat, moderation, banned users and chat replay; all need the mock (`MOCK_DRIFT=0`) and the dev server running.
+
+The chat client (token, WebSocket, reconnect, chat replay paging) is in `src/chat/`; its contract is `api/chat-protocol.md`.

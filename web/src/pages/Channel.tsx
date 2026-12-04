@@ -6,6 +6,7 @@ import { ApiError, errorMessage } from '../api/errors';
 import { useHeartbeat } from '../api/heartbeat';
 import type { PublicChannel } from '../api/types';
 import { useChannelTitle } from '../components/ChannelCard';
+import { ChatPanel } from '../components/ChatPanel';
 import { Avatar, Cover } from '../components/Cover';
 import { HlsVideo, type PlayerHandle } from '../components/HlsVideo';
 import { LockIcon, SignalOffIcon, Spinner } from '../components/Icons';
@@ -137,71 +138,79 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
       data-testid="channel-page"
       data-handle={channel.handle}
     >
-      <Stage status={channel.status}>
-        {showVideo ? (
-          <HlsVideo
-            key={channel.playback_url}
-            src={channel.playback_url ?? ''}
-            autoPlay="sound-then-muted"
-            controls
-            label={t('channelPlayerLabel')}
-            onPlayingChange={setPlaying}
-            rewind={channel.rewind}
-            onHandle={setPlayer}
-            testId="channel-video"
-            className="size-full bg-black object-contain"
-          />
-        ) : (
-          <>
-            <div className="absolute inset-0 opacity-50 blur-xl saturate-50">
-              <Cover
-                handle={channel.handle}
-                displayName={channel.display_name}
-                coverUrl={channel.cover_url}
+      {/* Q10: the chat is right of the player from 1024 px, below the channel info otherwise. */}
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Stage status={channel.status}>
+            {showVideo ? (
+              <HlsVideo
+                key={channel.playback_url}
+                src={channel.playback_url ?? ''}
+                autoPlay="sound-then-muted"
+                controls
+                label={t('channelPlayerLabel')}
+                onPlayingChange={setPlaying}
+                rewind={channel.rewind}
+                onHandle={setPlayer}
+                testId="channel-video"
+                className="size-full bg-black object-contain"
               />
+            ) : (
+              <>
+                <div className="absolute inset-0 opacity-50 blur-xl saturate-50">
+                  <Cover
+                    handle={channel.handle}
+                    displayName={channel.display_name}
+                    coverUrl={channel.cover_url}
+                  />
+                </div>
+                <Notice
+                  icon={<SignalOffIcon width={26} height={26} />}
+                  title={t('channelOfflineTitle', { name: channel.display_name })}
+                  body={t('channelOfflineBody')}
+                />
+              </>
+            )}
+            {channel.status === 'reconnecting' && (
+              <div data-testid="channel-reconnecting" className="contents">
+                <Notice
+                  tone="warning"
+                  icon={<Spinner width={26} height={26} />}
+                  title={t('channelReconnectingTitle')}
+                  body={t('channelReconnectingBody')}
+                />
+              </div>
+            )}
+          </Stage>
+
+          {/* E8: only for a recorded live stream; heartbeats keep running while rewound (Q7). */}
+          {showVideo && channel.rewind && <RewindBar handle={player} />}
+
+          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-4">
+              <Avatar handle={channel.handle} displayName={channel.display_name} size="lg" />
+              <div className="min-w-0">
+                <h1 className="text-2xl break-words sm:text-3xl" data-testid="channel-title">
+                  {title}
+                </h1>
+                <p className="mt-1 truncate text-muted">
+                  <span data-testid="channel-display-name">{channel.display_name}</span> · @
+                  {channel.handle}
+                </p>
+              </div>
             </div>
-            <Notice
-              icon={<SignalOffIcon width={26} height={26} />}
-              title={t('channelOfflineTitle', { name: channel.display_name })}
-              body={t('channelOfflineBody')}
-            />
-          </>
-        )}
-        {channel.status === 'reconnecting' && (
-          <div data-testid="channel-reconnecting" className="contents">
-            <Notice
-              tone="warning"
-              icon={<Spinner width={26} height={26} />}
-              title={t('channelReconnectingTitle')}
-              body={t('channelReconnectingBody')}
-            />
-          </div>
-        )}
-      </Stage>
-
-      {/* E8: only for a recorded live stream; heartbeats keep running while rewound (Q7). */}
-      {showVideo && channel.rewind && <RewindBar handle={player} />}
-
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <Avatar handle={channel.handle} displayName={channel.display_name} size="lg" />
-          <div className="min-w-0">
-            <h1 className="text-2xl break-words sm:text-3xl" data-testid="channel-title">
-              {title}
-            </h1>
-            <p className="mt-1 truncate text-muted">
-              <span data-testid="channel-display-name">{channel.display_name}</span> · @
-              {channel.handle}
-            </p>
+            <div
+              className="flex shrink-0 items-center gap-4"
+              data-testid="channel-status"
+              data-status={channel.status}
+            >
+              <LiveBadge status={channel.status} />
+              {playable && <ViewerCount count={channel.viewer_count} className="text-base" />}
+            </div>
           </div>
         </div>
-        <div
-          className="flex shrink-0 items-center gap-4"
-          data-testid="channel-status"
-          data-status={channel.status}
-        >
-          <LiveBadge status={channel.status} />
-          {playable && <ViewerCount count={channel.viewer_count} className="text-base" />}
+        <div className="relative h-[30rem] min-w-0 lg:h-auto lg:min-h-[30rem]">
+          <ChatPanel handle={channel.handle} className="absolute inset-0" />
         </div>
       </div>
 

@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useReplay } from '../api/queries';
 import { ApiError, errorMessage } from '../api/errors';
 import type { Replay } from '../api/types';
 import { Avatar } from '../components/Cover';
-import { HlsVideo } from '../components/HlsVideo';
+import { ChatReplayPanel } from '../components/ChatReplayPanel';
+import { HlsVideo, type PlayerHandle } from '../components/HlsVideo';
 import { useReplayTitle } from '../components/ReplayCard';
 import { Skeleton } from '../components/ui';
 import { useLanguage } from '../i18n/useLanguage';
@@ -59,6 +61,7 @@ function ReplayView({ replay }: { replay: Replay }) {
   const { t } = useTranslation();
   const { locale } = useLanguage();
   const title = useReplayTitle()(replay);
+  const [player, setPlayer] = useState<PlayerHandle | null>(null);
 
   return (
     <div
@@ -66,55 +69,71 @@ function ReplayView({ replay }: { replay: Replay }) {
       data-testid="replay-page"
       data-id={replay.id}
     >
-      {/* T4: the chat replay panel goes beside the player (>= 1024 px) / below the info block. */}
+      {/* Q14: the chat replay is beside the player from 1024 px, below the info block otherwise. */}
       <div
-        className="fade-in relative aspect-video max-h-[78vh] w-full overflow-hidden rounded-xl border border-line bg-black shadow-2xl shadow-black/50"
-        data-testid="replay-stage"
+        className={`grid min-w-0 gap-6 ${replay.chat_replay_url ? 'lg:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}
       >
-        {replay.playback_url && (
-          // Replays are VOD with native controls; no heartbeat (heartbeats are live-only).
-          <HlsVideo
-            key={replay.playback_url}
-            src={replay.playback_url}
-            autoPlay="sound-then-muted"
-            controls
-            label={t('replayPlayerLabel')}
-            testId="replay-video"
-            className="size-full bg-black object-contain"
-          />
-        )}
-      </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <div
+            className="fade-in relative aspect-video max-h-[78vh] w-full overflow-hidden rounded-xl border border-line bg-black shadow-2xl shadow-black/50"
+            data-testid="replay-stage"
+          >
+            {replay.playback_url && (
+              // Replays are VOD with native controls; no heartbeat (heartbeats are live-only).
+              <HlsVideo
+                key={replay.playback_url}
+                src={replay.playback_url}
+                autoPlay="sound-then-muted"
+                controls
+                label={t('replayPlayerLabel')}
+                onHandle={setPlayer}
+                testId="replay-video"
+                className="size-full bg-black object-contain"
+              />
+            )}
+          </div>
 
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl break-words sm:text-3xl" data-testid="replay-page-title">
-            {title}
-          </h1>
-          <p className="mt-1 text-muted">
-            <span data-testid="replay-page-date">{formatDate(replay.started_at, locale)}</span>
-            {' · '}
-            <span
-              className="font-mono tabular-nums"
-              data-testid="replay-page-duration"
-              aria-label={t('replayDurationAria', {
-                duration: formatClock(replay.duration_secs),
-              })}
+          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-2xl break-words sm:text-3xl" data-testid="replay-page-title">
+                {title}
+              </h1>
+              <p className="mt-1 text-muted">
+                <span data-testid="replay-page-date">{formatDate(replay.started_at, locale)}</span>
+                {' · '}
+                <span
+                  className="font-mono tabular-nums"
+                  data-testid="replay-page-duration"
+                  aria-label={t('replayDurationAria', {
+                    duration: formatClock(replay.duration_secs),
+                  })}
+                >
+                  {formatClock(replay.duration_secs)}
+                </span>
+              </p>
+            </div>
+            <Link
+              to={`/@${replay.handle}`}
+              data-testid="replay-channel-link"
+              className="flex min-w-0 shrink-0 items-center gap-3 rounded-full border border-line-strong bg-white/[0.04] py-1.5 pr-4 pl-1.5 transition-colors hover:bg-white/10"
             >
-              {formatClock(replay.duration_secs)}
-            </span>
-          </p>
+              <Avatar handle={replay.handle} displayName={replay.display_name} size="md" />
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{replay.display_name}</span>
+                <span className="block truncate text-sm text-muted">@{replay.handle}</span>
+              </span>
+            </Link>
+          </div>
         </div>
-        <Link
-          to={`/@${replay.handle}`}
-          data-testid="replay-channel-link"
-          className="flex min-w-0 shrink-0 items-center gap-3 rounded-full border border-line-strong bg-white/[0.04] py-1.5 pr-4 pl-1.5 transition-colors hover:bg-white/10"
-        >
-          <Avatar handle={replay.handle} displayName={replay.display_name} size="md" />
-          <span className="min-w-0">
-            <span className="block truncate font-semibold">{replay.display_name}</span>
-            <span className="block truncate text-sm text-muted">@{replay.handle}</span>
-          </span>
-        </Link>
+        {replay.chat_replay_url && (
+          <div className="relative h-[30rem] min-w-0 lg:h-auto lg:min-h-[30rem]">
+            <ChatReplayPanel
+              chatReplayUrl={replay.chat_replay_url}
+              video={player?.video ?? null}
+              className="absolute inset-0"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

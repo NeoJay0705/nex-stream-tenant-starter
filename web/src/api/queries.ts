@@ -111,3 +111,21 @@ export function useMyReplays() {
 }
 
 export const MY_REPLAYS_KEY = ['myReplays'] as const;
+
+export const CHAT_BANS_KEY = ['chatBans'] as const;
+
+/** Users banned from the signed-in creator's chat room, newest ban first, 20 per page. */
+export function useChatBans() {
+  return useInfiniteQuery({
+    queryKey: CHAT_BANS_KEY,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      call(
+        api.GET('/me/channel/chat/bans', {
+          params: { query: pageParam ? { cursor: pageParam } : {} },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    select: (d) => d.pages.flatMap((p) => p.data),
+  });
+}
