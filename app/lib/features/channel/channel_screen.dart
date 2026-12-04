@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:api_client/api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -167,7 +168,10 @@ class _ChannelViewState extends ConsumerState<ChannelView> {
             children: [
               Opacity(
                 opacity: 0.4,
-                child: ChannelCover(handle: c.handle, displayName: c.displayName),
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+                  child: ChannelCover(handle: c.handle, displayName: c.displayName),
+                ),
               ),
               _Notice(icon: Icons.lock_outline, title: l.channelUnavailableTitle, body: l.channelUnavailableBody),
             ],
@@ -197,9 +201,13 @@ class _ChannelViewState extends ConsumerState<ChannelView> {
                 ),
               )
             else ...[
+              // Blurred like the web stage (blur-xl), so the cover's initials never collide with the notice text.
               Opacity(
                 opacity: 0.5,
-                child: ChannelCover(handle: c.handle, displayName: c.displayName, coverUrl: c.coverUrl),
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: ChannelCover(handle: c.handle, displayName: c.displayName, coverUrl: c.coverUrl),
+                ),
               ),
               _Notice(
                 icon: Icons.sensors_off_outlined,
