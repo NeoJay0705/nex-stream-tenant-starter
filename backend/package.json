@@ -1,0 +1,36 @@
+{
+  "name": "backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The tenant starter backend (api/openapi.yaml) on PostgreSQL",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "create-operator": "tsx src/cli/create-operator.ts",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "11.3.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "fastify": "5.12.8",
+    "kysely": "0.29.9",
+    "nodemailer": "10.6.3",
+    "pg": "8.23.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
+    "testcontainers": "12.2.2",
+    "tsx": "4.23.15",
+    "vitest": "5.1.2"
+  }
+}

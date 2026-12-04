@@ -1,8 +1,12 @@
 packages:
+  - backend
   - fake-saas
   - mock-server
   - web
 allowBuilds:
+  cpu-features: false
   esbuild: true
+  protobufjs: false
+  ssh2: false
 minimumReleaseAgeExclude:
   - prettier@3.10.2
