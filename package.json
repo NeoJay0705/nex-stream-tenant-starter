@@ -9,6 +9,7 @@
     "lint:api": "redocly lint api/openapi.yaml",
     "format": "prettier --write .",
     "test:e2e": "pnpm --filter web test:e2e",
+    "test:e2e:backend": "pnpm --filter web test:e2e:backend",
     "gen:tokens": "node scripts/gen-tokens.mjs",
     "gen:api:web": "pnpm --filter web gen:api",
     "typecheck": "pnpm -r --if-present run typecheck",

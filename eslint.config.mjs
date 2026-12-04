@@ -35,7 +35,7 @@ export default tseslint.config(
   },
   {
     // Tests read untyped JSON response bodies.
-    files: ['**/test/**/*.ts', '**/*.test.ts', 'web/e2e/**/*.ts'],
+    files: ['**/test/**/*.ts', '**/*.test.ts', 'web/e2e/**/*.ts', 'web/e2e-backend/**/*.ts'],
     rules: {
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',

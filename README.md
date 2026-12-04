@@ -4,9 +4,12 @@ A demo / template **tenant** of the nex-stream live-streaming SaaS. It shows how
 product on the starter backend API: a web app and a mobile app (brand "Nexlive") where creators sign up,
 get a channel and an ingest address, and viewers watch live channels.
 
-Iterations 1 and 2 run against a **mock of the starter backend** (`mock-server/`) that implements the API
-contract in [`api/openapi.yaml`](api/openapi.yaml). The real backend replaces the mock later without
-client changes, except for the live chat: its service is a second, SaaS-side contract
+The clients run against a **mock of the starter backend** (`mock-server/`, iterations 1 and 2) or against
+the **real starter backend** (`backend/`, iteration 3); both implement the API contract in
+[`api/openapi.yaml`](api/openapi.yaml), so switching is configuration only. The backend talks to the
+SaaS S1 tenant API, played locally by a fake (`fake-saas/`). Replays, rewind and chat (iteration 2) are
+only available against the mock: the backend reports `GET /v1/features` →
+`{"replays_and_chat": false}` and the clients hide them. The live chat is a second, SaaS-side contract
 ([`api/chat-protocol.md`](api/chat-protocol.md)) that the mock plays in the same process.
 
 | Part                   | What it is                                                                                              |
@@ -25,6 +28,8 @@ client changes, except for the live chat: its service is a second, SaaS-side con
 | ----------------------------- | --------------------------------------------------------------------------------------------------- |
 | [`api/`](api)                 | `openapi.yaml` (the API contract, source of truth); `chat-protocol.md` + schema (the chat contract) |
 | [`mock-server/`](mock-server) | Stateful in-memory mock of the starter backend (Fastify, validates the contract)                    |
+| [`backend/`](backend)         | The real starter backend (Fastify, PostgreSQL, SMTP, SaaS S1 client and live-state poller)          |
+| [`fake-saas/`](fake-saas)     | Fake of the SaaS S1 tenant API (in memory) with controls to publish and fault; local SaaS stand-in  |
 | [`web/`](web)                 | React + Vite + TypeScript web app and its Playwright E2E tests                                      |
 | [`app/`](app)                 | Flutter app for Android and iOS, with the generated Dart client in `app/packages/api_client`        |
 | [`design/`](design)           | Design tokens (`tokens.json`), the source of the web CSS and the Dart theme                         |
@@ -76,6 +81,44 @@ pnpm --filter web dev:lan       # web app on port 5173, all interfaces
 The mock always listens on all interfaces and has open dev routes and demo accounts; use this only on a
 trusted network. See [`web/README.md`](web/README.md).
 
+## Run against the backend
+
+The real backend (`backend/`) stores its data in PostgreSQL, sends mail through SMTP and uses the SaaS S1
+API, which locally is the fake (`fake-saas/`). The real SaaS is never contacted. Prerequisites: those of
+the quick start and **Docker** (Postgres and Mailpit). Every value below is fake.
+
+```sh
+docker compose -f backend/compose.yaml up -d --wait   # Postgres :54329, Mailpit SMTP :1025 and UI :8025
+pnpm --filter fake-saas start                         # fake SaaS on :4020 (own terminal)
+cp backend/.env.example backend/.env                  # once; fake values that match the compose file
+pnpm --filter backend start                           # backend on :4030 (own terminal)
+API_ORIGIN=http://localhost:4030 pnpm --filter web dev   # web app on http://localhost:5173
+```
+
+- **Flutter:** `adb reverse tcp:4030 tcp:4030` and `adb reverse tcp:4020 tcp:4020` (the playback URLs
+  point at the fake), then, from `app/`, `flutter run --dart-define=API_BASE_URL=http://localhost:4030`.
+- **Demo data:** `FAKE_SAAS_CONTROL_URL=http://127.0.0.1:4020 pnpm --filter backend seed` creates the demo
+  accounts of the mock (same fake password, see [`mock-server/README.md`](mock-server/README.md#demo-accounts))
+  and publishes the four demo live channels. It is idempotent.
+- **Operator:** `printf '%s\n' 'a-long-password' | pnpm --filter backend create-operator --email ops@example.com --display-name Ops`
+  (the password is read from standard input).
+- **Mail:** the verification and reset links arrive in Mailpit, <http://127.0.0.1:8025>.
+- **Go live:** copy the stream key from the creator dashboard (Show) and publish it with the fake's
+  control: `curl -s -X POST localhost:4020/_fake/publish -H 'content-type: application/json' -d '{"stream_key":"<key>"}'`.
+  The backend polls the fake every 2 s, so the channel shows live within a few seconds. See
+  [`fake-saas/README.md`](fake-saas/README.md) for `/_fake/disconnect` and `/_fake/fault`.
+- **Hidden features:** against the backend replays, rewind and chat are not available and the clients
+  hide them; they stay available against the mock.
+- **Reset:** the fake keeps its state in memory. After restarting it the stored stream ids are unknown, so
+  recreate the database too: `docker compose -f backend/compose.yaml down -v`, then `up -d --wait` again.
+- **Smoke test:** `pnpm test:e2e:backend` recreates the compose services (`down -v`, `up -d --wait`),
+  starts the fake (4020), the backend (4030, environment passed explicitly, no `.env` needed) and its own
+  Vite server (5174), then runs the Playwright specs in `web/e2e-backend/` in Chrome: sign-up and mail,
+  operator, publish and playback, End broadcast, seed. Stop anything on those ports first. The services stay
+  up afterwards; stop them with `docker compose -f backend/compose.yaml down -v`.
+
+Details: [`backend/README.md`](backend/README.md) and [`fake-saas/README.md`](fake-saas/README.md).
+
 ## The app (Flutter)
 
 ```sh
@@ -98,6 +141,7 @@ pnpm lint          # ESLint + Prettier in all packages, generated files up to da
 pnpm typecheck     # tsc --noEmit in all packages
 pnpm test          # Vitest: mock server contract tests, web unit tests
 pnpm test:e2e      # Playwright in Chrome: starts the mock (MOCK_DRIFT=0, port 4010) and Vite (5173)
+pnpm test:e2e:backend  # Playwright smoke run against the backend (needs Docker; see "Run against the backend")
 pnpm lint:api      # Redocly lint of api/openapi.yaml
 ```
 
@@ -133,14 +177,15 @@ Generated files are committed; run these after changing their sources.
 - Requirements: [`docs/20261203-2340_tenant-starter-ui_requirements.md`](docs/20261203-2340_tenant-starter-ui_requirements.md)
 - Design (decisions, API overview, acceptance tests): [`docs/20261204-0120_tenant-starter-ui_design.md`](docs/20261204-0120_tenant-starter-ui_design.md)
 - Iteration 2 (replays, rewind, live chat, search): [requirements](docs/20261204-1410_tenant-starter-replay-chat-search_requirements.md), [design](docs/20261204-1500_tenant-starter-replay-chat-search_design.md)
+- Iteration 3 (starter backend on the SaaS S1 API): [requirements](docs/20261204-2155_tenant-starter-backend-s1_requirements.md), [design](docs/20261204-2230_tenant-starter-backend-s1_design.md), [tasks](docs/20261204-2230_tenant-starter-backend-s1_tasks.md), [design review](docs/20261204-2300_tenant-starter-backend-s1_design-review.md)
 - Chat contract (WebSocket frames, close codes, posting rules, chat replay): [`api/chat-protocol.md`](api/chat-protocol.md) with the JSON Schema [`api/chat-protocol.schema.json`](api/chat-protocol.schema.json)
 - Tasks: [`docs/20261204-0120_tenant-starter-ui_tasks.md`](docs/20261204-0120_tenant-starter-ui_tasks.md)
 - Reviews: [requirements](docs/20261204-0100_tenant-starter-ui_requirements-review.md), [design](docs/20261204-0130_tenant-starter-ui_design-review.md)
-- Per package: [`web/README.md`](web/README.md), [`mock-server/README.md`](mock-server/README.md), [`app/README.md`](app/README.md)
+- Per package: [`web/README.md`](web/README.md), [`mock-server/README.md`](mock-server/README.md), [`backend/README.md`](backend/README.md), [`fake-saas/README.md`](fake-saas/README.md), [`app/README.md`](app/README.md)
 
 ## Notes
 
 - All credentials, emails and hosts in the repository are fake (`example.com`); the mock keeps its state
   in memory only.
 - The operator account is part of the mock seed. With the real backend it is created by a command
-  (design decision U1).
+  (design decision U1, `create-operator`).

@@ -17,7 +17,8 @@
     "lint": "eslint . && prettier --check . && node scripts/gen-api.mjs --check && node ../scripts/gen-tokens.mjs --css --check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:backend": "docker compose -f ../backend/compose.yaml down -v && docker compose -f ../backend/compose.yaml up -d --wait && playwright test -c playwright.backend.config.ts"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.0",

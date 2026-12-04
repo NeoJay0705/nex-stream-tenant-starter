@@ -18,5 +18,12 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"]
+  "include": [
+    "src",
+    "e2e",
+    "e2e-backend",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.backend.config.ts"
+  ]
 }
