@@ -110,13 +110,13 @@ test.describe('B6 live chat', () => {
     const owner = await chatPage(browser, OWNER);
     const aName = await displayName(a);
 
-    // The owner posts as the streamer: badge, and no menu on their own message.
+    // The owner posts as the streamer: badge; the others have no menu on it.
     await post(owner, 'welcome from the owner');
     await expect(
       messageWith(b, 'welcome from the owner').getByTestId('chat-badge-streamer'),
     ).toBeVisible();
     await expect(
-      messageWith(owner, 'welcome from the owner').getByTestId('chat-message-menu'),
+      messageWith(b, 'welcome from the owner').getByTestId('chat-message-menu'),
     ).toHaveCount(0);
 
     // Delete: gone for everyone.
@@ -155,6 +155,22 @@ test.describe('B6 live chat', () => {
     await expect(a.getByTestId('chat-banned-note')).toHaveCount(0);
     await post(a, 'back again');
     await expect(messageWith(b, 'back again')).toHaveCount(1);
+  });
+
+  test('B6 the owner deletes their own message (delete only, no ban); another viewer sees it vanish', async ({
+    browser,
+  }) => {
+    const b = await chatPage(browser, B);
+    const owner = await chatPage(browser, OWNER);
+    await post(owner, 'my own words');
+    await expect(messageWith(b, 'my own words')).toHaveCount(1);
+
+    const row = messageWith(owner, 'my own words');
+    await row.getByTestId('chat-message-menu').click();
+    await expect(owner.getByTestId('chat-delete')).toBeVisible();
+    await expect(owner.getByTestId('chat-ban')).toHaveCount(0);
+    await owner.getByTestId('chat-delete').click();
+    for (const page of [owner, b]) await expect(messageWith(page, 'my own words')).toHaveCount(0);
   });
 
   test('B6 channel offline → closed note and disabled composer; live again → open', async ({

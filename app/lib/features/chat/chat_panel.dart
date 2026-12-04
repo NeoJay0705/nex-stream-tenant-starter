@@ -38,7 +38,7 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
     final action = await showModalBottomSheet<_ModAction>(
       context: context,
       backgroundColor: NxColors.surfaceRaised,
-      builder: (_) => _ModSheet(message: m),
+      builder: (_) => _ModSheet(message: m, canBan: m.userId != ref.read(sessionControllerProvider).value?.id),
     );
     if (!mounted || action == null) return;
     switch (action) {
@@ -141,7 +141,7 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
                       followKey: '${messages.length}:${messages.last.id}',
                       itemBuilder: (context, i) {
                         final m = messages[i];
-                        final moderate = isOwner && me.id != m.userId && !m.isStreamer;
+                        final moderate = isOwner;
                         return ChatMessageRow(message: m, onMenu: moderate ? () => _openMenu(m) : null);
                       },
                     ),
@@ -158,9 +158,12 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
 enum _ModAction { delete, ban }
 
 class _ModSheet extends StatelessWidget {
-  const _ModSheet({required this.message});
+  const _ModSheet({required this.message, required this.canBan});
 
   final ChatMessage message;
+
+  /// Banning yourself is invalid, so the owner's own messages offer delete only.
+  final bool canBan;
 
   @override
   Widget build(BuildContext context) {
@@ -187,12 +190,13 @@ class _ModSheet extends StatelessWidget {
             title: Text(l.chatModDelete),
             onTap: () => Navigator.of(context).pop(_ModAction.delete),
           ),
-          ListTile(
-            key: const ValueKey('chat-ban'),
-            leading: const Icon(Icons.block, color: NxColors.danger),
-            title: Text(l.chatModBan, style: const TextStyle(color: NxColors.danger)),
-            onTap: () => Navigator.of(context).pop(_ModAction.ban),
-          ),
+          if (canBan)
+            ListTile(
+              key: const ValueKey('chat-ban'),
+              leading: const Icon(Icons.block, color: NxColors.danger),
+              title: Text(l.chatModBan, style: const TextStyle(color: NxColors.danger)),
+              onTap: () => Navigator.of(context).pop(_ModAction.ban),
+            ),
         ],
       ),
     );

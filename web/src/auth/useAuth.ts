@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { call } from '../api/errors';
+import { CHAT_BANS_KEY, MY_REPLAYS_KEY } from '../api/queries';
 import type { Me } from '../api/types';
 
 /** Logs in with the cookie transport and loads the account. */
@@ -30,6 +31,8 @@ export function useLogout() {
       await navigate('/');
       qc.setQueryData(['me'], null);
       qc.removeQueries({ queryKey: ['myChannel'] });
+      qc.removeQueries({ queryKey: MY_REPLAYS_KEY });
+      qc.removeQueries({ queryKey: CHAT_BANS_KEY });
     },
   });
 }

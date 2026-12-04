@@ -387,6 +387,8 @@ export class ChatService {
       const pool = domain.chatterIds
         .map((id) => domain.users.get(id))
         .filter((u) => u !== undefined && !u.suspended && !domain.isBanned(ch, u.id));
+      // randomInt(0, 0) throws: with every chatter banned or suspended the room stays quiet.
+      if (pool.length === 0) continue;
       const sender = pool[randomInt(0, pool.length)];
       if (!sender) continue;
       domain.postMessage(

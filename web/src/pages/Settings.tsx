@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { call, errorMessage, fieldMessages } from '../api/errors';
+import { CHAT_BANS_KEY, MY_REPLAYS_KEY } from '../api/queries';
 import type { Me } from '../api/types';
 import { Avatar } from '../components/Cover';
 import { Alert, Button, Field, Modal } from '../components/ui';
@@ -205,6 +206,12 @@ function DeleteAccount() {
       await navigate('/', { replace: true });
       qc.setQueryData(['me'], null);
       qc.removeQueries({ queryKey: ['myChannel'] });
+      qc.removeQueries({ queryKey: MY_REPLAYS_KEY });
+      qc.removeQueries({ queryKey: CHAT_BANS_KEY });
+      // The deleted channel's replays and search hits are gone.
+      void qc.invalidateQueries({ queryKey: ['replays'] });
+      void qc.invalidateQueries({ queryKey: ['replay'] });
+      void qc.invalidateQueries({ queryKey: ['search'] });
       void qc.invalidateQueries({ queryKey: ['channel'] });
       void qc.invalidateQueries({ queryKey: ['channels'] });
     },

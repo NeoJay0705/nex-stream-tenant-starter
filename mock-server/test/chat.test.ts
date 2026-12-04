@@ -885,6 +885,20 @@ describe('simulated chatters and /dev/reset', () => {
     expect(quiet).toBeGreaterThan(0);
   });
 
+  it('chatTick skips a live room whose chatter pool is empty instead of throwing', async () => {
+    const { s } = await start({ config: { drift: true } });
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const aurora = chan(s, 'aurora');
+    // Every seeded chatter (the owner included, at domain level) is banned in this one live room.
+    for (const id of s.domain.chatterIds) s.domain.banUser(aurora, id);
+    expect(s.domain.roomOpen(aurora)).toBe(true);
+    const before = messageOf(s, 'aurora').length;
+    const other = messageOf(s, 'pixel_pete').length;
+    expect(() => s.chat.chatTick()).not.toThrow();
+    expect(messageOf(s, 'aurora').length).toBe(before);
+    expect(messageOf(s, 'pixel_pete').length).toBe(other + 1); // the other rooms still chat
+  });
+
   it('with MOCK_DRIFT on, chatters post by themselves; reset closes sockets and restarts them', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const { s, connect } = await start({ config: { drift: true } });

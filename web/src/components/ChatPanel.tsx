@@ -75,7 +75,9 @@ export function ChatPanel({ handle, className = '' }: { handle: string; classNam
           </p>
         )}
         {state.messages.map((m) => {
-          const moderate = isOwner && m.role !== 'streamer';
+          const moderate = isOwner;
+          // The owner may delete their own messages, but banning yourself is invalid.
+          const own = m.user_id === me?.id;
           const open = menuId === m.id;
           return (
             <MessageRow
@@ -97,10 +99,14 @@ export function ChatPanel({ handle, className = '' }: { handle: string; classNam
                       setMenuId(null);
                       del.mutate(m);
                     }}
-                    onBan={() => {
-                      setMenuId(null);
-                      setBanTarget(m);
-                    }}
+                    onBan={
+                      own
+                        ? undefined
+                        : () => {
+                            setMenuId(null);
+                            setBanTarget(m);
+                          }
+                    }
                   />
                 ) : null
               }
@@ -158,7 +164,7 @@ function ModMenuButton({
   );
 }
 
-function ModMenuItems({ onDelete, onBan }: { onDelete: () => void; onBan: () => void }) {
+function ModMenuItems({ onDelete, onBan }: { onDelete: () => void; onBan?: () => void }) {
   const { t } = useTranslation();
   return (
     <div
@@ -175,15 +181,17 @@ function ModMenuItems({ onDelete, onBan }: { onDelete: () => void; onBan: () => 
       >
         {t('chatModDelete')}
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        className="px-3 py-1.5 text-left text-danger hover:bg-danger/10"
-        data-testid="chat-ban"
-        onClick={onBan}
-      >
-        {t('chatModBan')}
-      </button>
+      {onBan && (
+        <button
+          type="button"
+          role="menuitem"
+          className="px-3 py-1.5 text-left text-danger hover:bg-danger/10"
+          data-testid="chat-ban"
+          onClick={onBan}
+        >
+          {t('chatModBan')}
+        </button>
+      )}
     </div>
   );
 }

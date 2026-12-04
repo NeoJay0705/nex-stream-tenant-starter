@@ -9,15 +9,15 @@ contract in [`api/openapi.yaml`](api/openapi.yaml). The real backend replaces th
 client changes, except for the live chat: its service is a second, SaaS-side contract
 ([`api/chat-protocol.md`](api/chat-protocol.md)) that the mock plays in the same process.
 
-| Part                   | What it is                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| Viewers                | Home with live channels, channel page with HLS playback, viewer count and live status         |
-| Replays and rewind     | Replays on the channel page, replay page, rewind in a live stream's DVR window (web)          |
-| Live chat              | Chat beside the player (web): verified users post, guests read, the owner deletes and bans    |
-| Search                 | Header search box (web): channels by handle, display name or title                            |
-| Creators               | Sign up, verify email, dashboard, channel settings, Replays screen, banned users, setup guide |
-| Operators (web only)   | Operator console: find a user, disable / enable a channel, suspend / unsuspend an account     |
-| Accounts and languages | Email + password, password reset, profile and language (zh-TW and English) in web and app     |
+| Part                   | What it is                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| Viewers                | Home with live channels, channel page with HLS playback, viewer count and live status                   |
+| Replays and rewind     | Replays on the channel page, replay page (web and app); rewind in a live stream's DVR window (web only) |
+| Live chat              | Chat beside the player (web and app): verified users post, guests read, the owner deletes and bans      |
+| Search                 | Header search box (web and app): channels by handle, display name or title                              |
+| Creators               | Sign up, verify email, dashboard, channel settings, Replays screen, banned users, setup guide           |
+| Operators (web only)   | Operator console: find a user, disable / enable a channel, suspend / unsuspend an account               |
+| Accounts and languages | Email + password, password reset, profile and language (zh-TW and English) in web and app               |
 
 ## Repository layout
 

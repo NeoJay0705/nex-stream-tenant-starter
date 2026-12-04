@@ -335,12 +335,25 @@ void main() {
       expect(find.byIcon(Icons.more_horiz), findsNothing);
     });
 
-    testWidgets('the owner gets a menu on messages of others, not on their own', (tester) async {
+    testWidgets('the owner gets a menu on every message, their own included', (tester) async {
       final owner = TestEnv(me: fakeMe(handle: 'aurora'));
       await pumpOwner(tester, owner);
-      expect(find.byKey(const ValueKey('chat-menu-m1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('chat-menu-m2')), findsOneWidget);
-      expect(find.byKey(const ValueKey('chat-menu-m3')), findsNothing);
+      for (final id in ['m1', 'm2', 'm3', 'm4']) {
+        expect(find.byKey(ValueKey('chat-menu-$id')), findsOneWidget, reason: id);
+      }
+    });
+
+    testWidgets('the menu of the owner\'s own message has delete only and deletes it', (tester) async {
+      final env = TestEnv(me: fakeMe(handle: 'aurora'));
+      await pumpOwner(tester, env);
+      await tester.tap(find.byKey(const ValueKey('chat-menu-m3')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chat-delete')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-ban')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('chat-delete')));
+      await tester.pumpAndSettle();
+      expect(env.chat.deleted, ['m3']);
+      expect(_text('mine'), findsNothing);
     });
 
     testWidgets('delete calls the REST API and the message disappears; the `deleted` frame removes it too', (

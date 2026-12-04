@@ -91,3 +91,92 @@ test.describe('N2 session loss and N4 password reset', () => {
     await expectLoggedIn(page);
   });
 });
+
+test.describe('user-scoped caches end with the session', () => {
+  test('creator A logs out, creator B logs in on the same page: none of A’s replays or bans show', async ({
+    page,
+  }) => {
+    const A = 'aurora@example.com';
+    const B = 'pixel_pete@example.com';
+    const titlesOf = async (email: string) => {
+      const api = await apiSession(email);
+      const body = (await (await api.get('/v1/me/channel/replays')).json()) as {
+        data: { title: string }[];
+      };
+      await api.dispose();
+      return body.data.map((r) => r.title);
+    };
+    const bTitles = await titlesOf(B);
+    const aOnly = (await titlesOf(A)).filter((t) => !bTitles.includes(t));
+    expect(aOnly.length).toBeGreaterThan(0);
+
+    // A bans a user, so A has a ban to leak.
+    const owner = await apiSession(A);
+    const victim = await apiSession(STREAMER);
+    const victimMe = (await (await victim.get('/v1/me')).json()) as {
+      id: string;
+      display_name: string;
+    };
+    await victim.dispose();
+    expect((await owner.put(`/v1/me/channel/chat/bans/${victimMe.id}`)).status()).toBe(204);
+    await owner.dispose();
+
+    // A looks at Replays and Banned users.
+    await logIn(page, A);
+    await page.getByTestId('account-menu-button').click();
+    await page.getByRole('menuitem', { name: /my channel/i }).click();
+    await page.getByTestId('creator-nav-replays').click();
+    await expect(
+      page.getByTestId('my-replay-title').filter({ hasText: aOnly[0] }).first(),
+    ).toBeVisible();
+    await page.getByTestId('creator-nav-settings').click();
+    await expect(
+      page.getByTestId('ban-name').filter({ hasText: victimMe.display_name }),
+    ).toBeVisible();
+
+    // Log out, then log B in without a reload (the query cache lives on).
+    await page.getByTestId('account-menu-button').click();
+    await page.getByTestId('logout').click();
+    await page.getByRole('link', { name: 'Log in', exact: true }).click();
+    // B's lists arrive late: whatever shows before that must not be A's.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    for (const url of ['**/v1/me/channel/replays*', '**/v1/me/channel/chat/bans*']) {
+      await page.route(url, async (route) => {
+        await gate;
+        await route.continue();
+      });
+    }
+    await page.getByLabel('Email').fill(B);
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expectLoggedIn(page);
+
+    const noneOfA = async () => {
+      for (const title of aOnly) {
+        await expect(page.getByTestId('my-replay-title').filter({ hasText: title })).toHaveCount(0);
+      }
+      await expect(
+        page.getByTestId('ban-name').filter({ hasText: victimMe.display_name }),
+      ).toHaveCount(0);
+      await expect(page.getByTestId('ban-row')).toHaveCount(0);
+    };
+    await page.getByTestId('account-menu-button').click();
+    await page.getByRole('menuitem', { name: /my channel/i }).click();
+    await page.getByTestId('creator-nav-replays').click();
+    await expect(page.getByTestId('creator-replays-page')).toBeVisible();
+    await noneOfA(); // before the (held) response arrives
+    await page.getByTestId('creator-nav-settings').click();
+    await expect(page.getByTestId('settings-bans')).toBeVisible();
+    await noneOfA();
+
+    release();
+    await expect(page.getByTestId('bans-empty')).toBeVisible();
+    await page.getByTestId('creator-nav-replays').click();
+    await expect(page.getByTestId('my-replay').first()).toBeVisible();
+    await expect(
+      page.getByTestId('my-replay-title').filter({ hasText: bTitles[0] }).first(),
+    ).toBeVisible();
+    await noneOfA();
+  });
+});
