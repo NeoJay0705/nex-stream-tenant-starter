@@ -23,7 +23,18 @@ interface Result<D> {
   response: Response;
 }
 
-/** Awaits an openapi-fetch call; returns the body (undefined for 204) or throws ApiError. */
+let onSessionLost: (() => void) | undefined;
+
+/** Registers what to do when an authenticated call finds the session gone (401 `unauthenticated`). */
+export function setSessionLostHandler(handler: (() => void) | undefined): void {
+  onSessionLost = handler;
+}
+
+/**
+ * Awaits an openapi-fetch call; returns the body (undefined for 204) or throws ApiError.
+ * A 401 `unauthenticated` means the session ended (e.g. suspended): the handler drops it.
+ * Login's 401 `invalid_credentials` is a different code and not a session loss.
+ */
 export async function call<D>(request: Promise<Result<D>>): Promise<D> {
   let result: Result<D>;
   try {
@@ -34,7 +45,9 @@ export async function call<D>(request: Promise<Result<D>>): Promise<D> {
   if (!result.response.ok) {
     const body = result.error;
     const problem = typeof body === 'object' && body !== null ? (body as Partial<Problem>) : {};
-    throw new ApiError(result.response.status, problem);
+    const error = new ApiError(result.response.status, problem);
+    if (error.status === 401 && error.code === 'unauthenticated') onSessionLost?.();
+    throw error;
   }
   return result.data as D;
 }

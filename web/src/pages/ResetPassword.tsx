@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
+import { clearSession } from '../api/session';
 import { call, errorMessage, fieldMessages } from '../api/errors';
 import { Alert, Button, Field } from '../components/ui';
 import { LockIcon } from '../components/Icons';
@@ -13,6 +14,7 @@ export function ResetPassword() {
   const [params] = useSearchParams();
   const token = params.get('token');
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [touched, setTouched] = useState(false);
@@ -20,7 +22,11 @@ export function ResetPassword() {
   const reset = useMutation({
     mutationFn: () =>
       call(api.POST('/auth/password-reset/confirm', { body: { token: token ?? '', password } })),
-    onSuccess: () => void navigate('/login', { state: { notice: 'password-reset' } }),
+    onSuccess: () => {
+      // A reset revokes all sessions: drop the cached one so the guest guard lets us reach /login.
+      clearSession(qc);
+      void navigate('/login', { state: { notice: 'password-reset' } });
+    },
   });
 
   if (!token) {

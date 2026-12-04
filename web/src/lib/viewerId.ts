@@ -1,6 +1,9 @@
 // D9: random UUID per browser profile, kept in localStorage.
 const KEY = 'nex.viewer_id';
 
+// Used when storage is blocked: the id stays stable for the page lifetime.
+let fallbackId: string | undefined;
+
 function uuid(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -18,6 +21,7 @@ export function getViewerId(): string {
     localStorage.setItem(KEY, id);
     return id;
   } catch {
-    return uuid(); // storage blocked: still a valid id for this page view
+    fallbackId ??= uuid();
+    return fallbackId;
   }
 }

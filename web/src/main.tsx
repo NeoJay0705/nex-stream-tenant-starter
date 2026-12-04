@@ -8,12 +8,16 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import '@fontsource/inter/latin-800.css';
 import './styles/index.css';
+import { setSessionLostHandler } from './api/errors';
+import { clearSession } from './api/session';
 import { initI18n } from './i18n';
 import { router } from './router';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false } },
 });
+
+setSessionLostHandler(() => clearSession(queryClient));
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');
