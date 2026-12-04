@@ -257,9 +257,11 @@ class _ChannelViewState extends ConsumerState<ChannelView> {
           ],
         ),
         const Gap(NxSpace.s5),
-        ChatPanel(key: ValueKey('chat-${c.handle}'), handle: c.handle.toLowerCase()),
-        const Gap(NxSpace.s6),
-        ReplaysSection(channel: c),
+        if (ref.watchReplaysAndChat()) ...[
+          ChatPanel(key: ValueKey('chat-${c.handle}'), handle: c.handle.toLowerCase()),
+          const Gap(NxSpace.s6),
+          ReplaysSection(channel: c),
+        ],
       ],
     );
   }

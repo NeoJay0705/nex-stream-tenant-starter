@@ -29,6 +29,17 @@ class ReplayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    // K1: without replays the route is not found; while the flag loads nothing is requested.
+    final feature = ref.watch(featuresProvider);
+    if (feature.value != true) {
+      if (feature.isLoading) {
+        return Scaffold(
+          appBar: AppBar(title: Text(l.replaysTitle)),
+          body: const _ReplayLoading(),
+        );
+      }
+      return NotFoundScreen(title: l.replayNotFoundTitle, body: l.replayNotFoundBody);
+    }
     final q = ref.watch(replayProvider(id));
     final error = q.error;
     final replay = q.value;
@@ -51,23 +62,7 @@ class ReplayScreen extends ConsumerWidget {
         ),
       );
     } else {
-      body = Semantics(
-        label: l.commonLoading,
-        child: const Padding(
-          padding: EdgeInsets.all(NxSpace.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: SkeletonBox(radius: NxRadius.xl),
-              ),
-              Gap(NxSpace.s4),
-              SkeletonBox(height: 28, width: 240),
-            ],
-          ),
-        ),
-      );
+      body = const _ReplayLoading();
     }
     return Scaffold(
       appBar: AppBar(
@@ -75,6 +70,31 @@ class ReplayScreen extends ConsumerWidget {
         title: Text(l.replaysTitle),
       ),
       body: SafeArea(child: body),
+    );
+  }
+}
+
+class _ReplayLoading extends StatelessWidget {
+  const _ReplayLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: context.l10n.commonLoading,
+      child: const Padding(
+        padding: EdgeInsets.all(NxSpace.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: SkeletonBox(radius: NxRadius.xl),
+            ),
+            Gap(NxSpace.s4),
+            SkeletonBox(height: 28, width: 240),
+          ],
+        ),
+      ),
     );
   }
 }

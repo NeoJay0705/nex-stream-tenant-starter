@@ -27,6 +27,7 @@ class ChannelSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final me = ref.watch(sessionControllerProvider).value;
+    final replays = ref.watchReplaysAndChat(); // K1: Save replays and Banned users only when replays and chat exist
     return CreatorGuard(
       builder: (_) => CreatorShell(
         page: CreatorPage.settings,
@@ -58,13 +59,15 @@ class ChannelSettingsScreen extends ConsumerWidget {
                   help: l.chQualityHelp,
                   child: _QualityForm(channel: channel),
                 ),
-                const Gap(NxSpace.s4),
-                _Section(
-                  title: l.chReplaysSection,
-                  help: l.chReplaysHelp,
-                  child: _SaveReplaysSwitch(channel: channel),
-                ),
-                if (me != null) ...[
+                if (replays) ...[
+                  const Gap(NxSpace.s4),
+                  _Section(
+                    title: l.chReplaysSection,
+                    help: l.chReplaysHelp,
+                    child: _SaveReplaysSwitch(channel: channel),
+                  ),
+                ],
+                if (replays && me != null) ...[
                   const Gap(NxSpace.s4),
                   _Section(
                     title: l.chBansSection,

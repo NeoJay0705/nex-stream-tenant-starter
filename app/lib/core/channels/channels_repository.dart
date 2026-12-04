@@ -26,6 +26,9 @@ class ChannelsRepository {
     }
   }
 
+  /// K1: `replays_and_chat` of `GET /features` (replays, rewind, live chat, chat moderation and chat replay).
+  Future<bool> replaysAndChat() async => (await _call(() => channels.getFeatures())).data!.replaysAndChat;
+
   /// Live and reconnecting channels, most viewers first (the first one is featured, P12).
   Future<List<PublicChannel>> liveChannels() async => (await _call(() => channels.listLiveChannels())).data!.data;
 
@@ -88,6 +91,19 @@ final channelsRepositoryProvider = Provider<ChannelsRepository>(
 );
 
 /// Public live list. The screen refreshes it every 5 s while visible (D8).
+/// K1: fetched once per app run (kept alive after a success); an error is not kept, so the next access asks again.
+final featuresProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final value = await ref.watch(channelsRepositoryProvider).replaysAndChat();
+  ref.keepAlive();
+  return value;
+});
+
+/// Gate of replays, chat and their moderation: `true` only when the API says so; while loading and on error it
+/// is `false` (the gated items are hidden, and no replay or chat request is made).
+extension ReplaysAndChatGate on WidgetRef {
+  bool watchReplaysAndChat() => watch(featuresProvider).value == true;
+}
+
 final liveChannelsProvider = FutureProvider.autoDispose<List<PublicChannel>>(
   (ref) => ref.watch(channelsRepositoryProvider).liveChannels(),
 );

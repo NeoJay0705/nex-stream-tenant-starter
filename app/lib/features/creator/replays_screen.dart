@@ -11,6 +11,7 @@ import '../../ui/l10n_x.dart';
 import '../../ui/panels.dart';
 import '../../ui/visible_poller.dart';
 import '../../ui/widgets.dart';
+import '../common/info_views.dart';
 import '../replays/replay_widgets.dart';
 import 'creator_parts.dart';
 
@@ -22,16 +23,31 @@ class CreatorReplaysScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    // K1: without replays the route is not found; while the flag loads the loading state shows and nothing is requested.
+    final feature = ref.watch(featuresProvider);
+    if (feature.hasError || feature.value == false) return const NotFoundScreen();
     return CreatorGuard(
-      builder: (userId) => VisiblePoller(
-        onPoll: () => ref.read(myReplaysProvider(userId).notifier).refresh(),
-        child: CreatorShell(
-          page: CreatorPage.replays,
-          title: l.creatorReplaysTitle,
-          subtitle: l.creatorReplaysSubtitle,
-          children: [_Body(userId: userId)],
-        ),
-      ),
+      builder: (userId) => feature.value != true
+          ? CreatorShell(
+              page: CreatorPage.replays,
+              title: l.creatorReplaysTitle,
+              subtitle: l.creatorReplaysSubtitle,
+              children: [
+                Semantics(
+                  label: l.commonLoading,
+                  child: const Column(children: [SkeletonBox(height: 112), Gap(NxSpace.s4), SkeletonBox(height: 112)]),
+                ),
+              ],
+            )
+          : VisiblePoller(
+              onPoll: () => ref.read(myReplaysProvider(userId).notifier).refresh(),
+              child: CreatorShell(
+                page: CreatorPage.replays,
+                title: l.creatorReplaysTitle,
+                subtitle: l.creatorReplaysSubtitle,
+                children: [_Body(userId: userId)],
+              ),
+            ),
     );
   }
 }

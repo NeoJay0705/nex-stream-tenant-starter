@@ -385,9 +385,9 @@ class ServerUrlChanged extends StatelessWidget {
 
 /// Q3: where a recent-broadcast row leads. `ready` → the replay page (needs the own [handle]); `processing` /
 /// `failed` → creator Replays; no replay → null (no link).
-String? broadcastReplayTarget(Broadcast b, String? handle) {
+String? broadcastReplayTarget(Broadcast b, String? handle, {bool replays = true}) {
   final replay = b.replay;
-  if (replay == null) return null;
+  if (replay == null || !replays) return null; // K1: no replay links when replays are unavailable
   if (replay.state == ReplayState.ready) return handle == null ? null : replayPath(handle, replay.id);
   return '/creator/replays';
 }
@@ -404,6 +404,7 @@ class RecentBroadcasts extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final theme = Theme.of(context);
+    final replays = ref.watchReplaysAndChat();
     final now = ref.read(clockProvider)();
     final locale = Localizations.localeOf(context).toString();
     final dateFormat = DateFormat.yMMMd(locale).add_jm();
@@ -432,7 +433,8 @@ class RecentBroadcasts extends ConsumerWidget {
                 date: dateFormat.format(b.startedAt.toLocal()),
                 duration: formatDuration((b.endedAt ?? now).difference(b.startedAt)),
                 stateLabel: label(b.state),
-                target: broadcastReplayTarget(b, handle),
+                replays: replays,
+                target: broadcastReplayTarget(b, handle, replays: replays),
               ),
             ],
         ],
@@ -447,6 +449,7 @@ class _BroadcastRow extends StatelessWidget {
     required this.date,
     required this.duration,
     required this.stateLabel,
+    required this.replays,
     required this.target,
     super.key,
   });
@@ -455,6 +458,7 @@ class _BroadcastRow extends StatelessWidget {
   final String date;
   final String duration;
   final String stateLabel;
+  final bool replays;
   final String? target;
 
   @override
@@ -462,7 +466,7 @@ class _BroadcastRow extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     final b = broadcast;
-    final replay = b.replay;
+    final replay = replays ? b.replay : null;
     final to = target;
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: NxSpace.s3),

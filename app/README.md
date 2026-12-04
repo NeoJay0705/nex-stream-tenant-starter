@@ -113,3 +113,11 @@ unless `PREVIEW_SHOTS=1`, so plain `flutter test` does not write files.
 
 `app_zh.arb` is only the fallback that `gen-l10n` requires next to `app_zh_TW.arb`; the app never selects bare `zh`.
 After changing an ARB file, run `flutter gen-l10n` and commit the generated files.
+
+## Feature flag (K1)
+
+`featuresProvider` reads `GET /v1/features` once per run (an error is retried on the next access). Unless
+`replays_and_chat` is `true` (loading and error count as `false`), the app hides the channel page chat and Replays,
+the creator Replays tab, the replay links of Recent broadcasts, "Save replays", Banned users, and shows not found on
+`/@handle/replays/:id` and `/creator/replays`; no replay or chat request is made. Tests: `test/features_gate_test.dart`
+(the fake repository answers `true` by default).

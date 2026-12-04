@@ -181,3 +181,11 @@ Future<void> goTo(WidgetTester tester, String path) async {
   container.read(routerProvider).go(path);
   await tester.pumpAndSettle();
 }
+
+/// Like [goTo] but only pumps a few frames (for screens that wait on something and never settle).
+Future<void> goToWithoutSettling(WidgetTester tester, String path) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+  container.read(routerProvider).go(path);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+}

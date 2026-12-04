@@ -17,7 +17,7 @@ import '../../ui/widgets.dart';
 enum CreatorPage { dashboard, replays, settings, guide }
 
 /// Heading, the page navigation (dashboard, replays, channel settings, setup guide) and the page body.
-class CreatorShell extends StatelessWidget {
+class CreatorShell extends ConsumerWidget {
   const CreatorShell({
     required this.page,
     required this.title,
@@ -32,9 +32,10 @@ class CreatorShell extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final theme = Theme.of(context);
+    final replays = ref.watchReplaysAndChat(); // K1: the Replays entry only when replays exist
     Widget tab(CreatorPage p, String label, String path) => ChoiceChip(
       label: Text(label),
       selected: page == p,
@@ -61,7 +62,7 @@ class CreatorShell extends StatelessWidget {
                 runSpacing: NxSpace.s2,
                 children: [
                   tab(CreatorPage.dashboard, l.creatorNavDashboard, '/creator'),
-                  tab(CreatorPage.replays, l.creatorNavReplays, '/creator/replays'),
+                  if (replays) tab(CreatorPage.replays, l.creatorNavReplays, '/creator/replays'),
                   tab(CreatorPage.settings, l.creatorNavSettings, '/creator/settings'),
                   tab(CreatorPage.guide, l.creatorNavGuide, '/creator/guide'),
                 ],

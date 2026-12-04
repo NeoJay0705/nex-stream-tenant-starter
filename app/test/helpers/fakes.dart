@@ -108,6 +108,23 @@ class FakeChannelsRepository extends Fake implements ChannelsRepository {
   final List<bool> saveReplaysUpdates = [];
   int myReplayCalls = 0;
 
+  // K1: `GET /features`.
+  bool replaysAndChatOn = true;
+  Object? featuresError;
+  int featuresCalls = 0;
+
+  /// Holds the `/features` answer until it completes (the loading state).
+  Future<void>? featuresWait;
+  int replayCalls = 0;
+
+  @override
+  Future<bool> replaysAndChat() async {
+    featuresCalls++;
+    await featuresWait;
+    if (featuresError != null) throw featuresError!;
+    return replaysAndChatOn;
+  }
+
   (List<Replay>, String?) _page(List<Replay> all, String? cursor) {
     final start = cursor == null ? 0 : int.parse(cursor);
     final end = (start + replayPageSize).clamp(0, all.length);
@@ -131,6 +148,7 @@ class FakeChannelsRepository extends Fake implements ChannelsRepository {
 
   @override
   Future<Replay> replay(String id) async {
+    replayCalls++;
     if (replaysError != null) throw replaysError!;
     for (final list in replaysByHandle.values) {
       for (final r in list) {
