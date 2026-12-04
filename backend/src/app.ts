@@ -190,6 +190,13 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
         if (user && op.path.startsWith('/admin') && user.role !== 'operator') {
           throw new ApiError(403, 'forbidden', 'Operator access is required.');
         }
+        if (user && op.path.startsWith('/me/channel')) {
+          // As the mock: operators have no channel, unverified accounts cannot use it (before validation).
+          if (user.role === 'operator') throw notFound('Channel');
+          if (!user.email_verified) {
+            throw new ApiError(403, 'email_not_verified', 'Verify your email address first.');
+          }
+        }
         validateRequest(op, req);
         const result = await impl({ ...baseCtx, user, sessionHash });
         reply.code(result.status);

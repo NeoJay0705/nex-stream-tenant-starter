@@ -3,14 +3,17 @@ import type { Config } from './config.js';
 import type { Db } from './db/index.js';
 import type { UserRow } from './db/schema.js';
 import type { Mailer } from './mailer.js';
+import type { SaasClient } from './saas/index.js';
 
-/** The injectable dependencies of the application (later tasks add the SaaS client here). */
+/** The injectable dependencies of the application. */
 export interface Deps {
   config: Config;
   db: Db;
   /** Milliseconds since the epoch; all expiry and timestamps use it. */
   clock: () => number;
   mailer: Mailer;
+  /** The only way to reach the SaaS (BD7). */
+  saas: SaasClient;
 }
 
 export interface AppContext extends Deps {

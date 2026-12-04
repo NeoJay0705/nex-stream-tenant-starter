@@ -1,10 +1,15 @@
 import { randomBytes } from 'node:crypto';
+import { buildFakeSaas } from 'fake-saas';
+import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { inject } from 'vitest';
 import { buildApp, type BuildOptions, type Backend } from '../src/app.js';
 import { loadConfig, type Config } from '../src/config.js';
 import { createDb, migrateToLatest, type Db } from '../src/db/index.js';
+import { runCreationOnce } from '../src/creation.js';
+import { createOperator } from '../src/operators.js';
 import { createMemoryMailer, type MemoryMailer } from '../src/mailer.js';
+import { createSaasClient, type SaasClient } from '../src/saas/index.js';
 
 export const PASSWORD = 'Sup3r-secret-pw';
 
@@ -39,12 +44,65 @@ export async function createTestDb(): Promise<TestDb> {
   };
 }
 
+export const FAKE_API_KEY = 'test-fake-api-key';
+
+export interface FakeSaasHandle {
+  app: FastifyInstance;
+  url: string;
+  /** A call to an S1 route with the fake's API key. */
+  v1(method: string, path: string, body?: unknown): Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** A call to a `/_fake` control. */
+  control(path: string, body: unknown): Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** `/_fake/publish`: 200 `{live_stream_id, broadcast_id}`, or 403. */
+  publish(streamKey: string): Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  fault(mode: 'none' | 'unavailable'): Promise<void>;
+  close(): Promise<void>;
+}
+
+/** Starts the fake S1 in process on a random port (the rate limit is lifted for the tests). */
+export async function startFake(): Promise<FakeSaasHandle> {
+  const app = buildFakeSaas({
+    apiKey: FAKE_API_KEY,
+    publicBaseUrl: 'http://localhost:4020',
+    rateLimit: { perSec: 100_000, burst: 100_000 },
+  });
+  await app.listen({ port: 0, host: '127.0.0.1' });
+  const address = app.server.address();
+  if (typeof address !== 'object' || address === null) throw new Error('fake has no address');
+  const url = `http://127.0.0.1:${address.port}`;
+  const send = async (path: string, method: string, body?: unknown, auth = false) => {
+    const res = await fetch(`${url}${path}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(auth ? { authorization: `Bearer ${FAKE_API_KEY}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    return { status: res.status, body: text ? JSON.parse(text) : undefined };
+  };
+  return {
+    app,
+    url,
+    v1: (method, path, body) => send(`/v1${path}`, method, body, true),
+    control: (path, body) => send(`/_fake${path}`, 'POST', body),
+    publish: (streamKey) => send('/_fake/publish', 'POST', { stream_key: streamKey }),
+    async fault(mode) {
+      await send('/_fake/fault', 'POST', { mode });
+    },
+    close: () => app.close(),
+  };
+}
+
 export function testConfig(overrides: Partial<Config> = {}, url = 'postgres://unused'): Config {
   return {
     ...loadConfig({
       DATABASE_URL: url,
       SCRYPT_N: String(2 ** 14),
       CONTRACT_CHECK_RESPONSES: '1',
+      SAAS_BASE_URL: 'http://127.0.0.1:1',
+      SAAS_API_KEY: FAKE_API_KEY,
       RATE_LIMIT_AUTH_PER_MINUTE: '100000',
     }),
     ...overrides,
@@ -70,6 +128,11 @@ export interface TestServer extends Backend {
   db: Db;
   mailer: MemoryMailer;
   config: Config;
+  /** The fake S1 this server talks to. */
+  fake: FakeSaasHandle;
+  saas: SaasClient;
+  /** One pass of the creation job (BD10) on the injected clock; returns the streams created. */
+  runCreation(): Promise<number>;
   /** Moves the injected clock forward. */
   advance(secs: number): void;
   now(): number;
@@ -81,18 +144,28 @@ export interface TestServer extends Backend {
   /** The token in the link of the latest mail to `to` whose subject matches. */
   linkToken(to: string, kind: 'verify' | 'reset'): string;
   /** Signs up, verifies, and returns a session token. */
-  newUser(handle: string): Promise<{ email: string; token: string }>;
+  newUser(handle: string): Promise<{ email: string; token: string; userId: string }>;
+  /** `newUser` plus one creation pass: the channel is `offline`, its SaaS stream exists. */
+  newCreator(handle: string): Promise<{ email: string; token: string; userId: string }>;
+  /** An operator (made as the CLI does) and its session token. */
+  newOperator(name?: string): Promise<string>;
 }
 
 export async function makeServer(
   testDb: TestDb,
   overrides: Partial<Config> = {},
   options: BuildOptions = {},
+  /** Reuse a fake (it stays open); by default each server starts its own and closes it. */
+  sharedFake?: FakeSaasHandle,
 ): Promise<TestServer> {
-  const config = testConfig(overrides, testDb.url);
+  const fake = sharedFake ?? (await startFake());
+  const config = testConfig({ saasBaseUrl: fake.url, ...overrides }, testDb.url);
   const mailer = createMemoryMailer();
+  const saas = createSaasClient({ baseUrl: config.saasBaseUrl, apiKey: config.saasApiKey });
   let nowMs = Date.parse('2027-01-01T00:00:00Z');
-  const backend = await buildApp({ config, db: testDb.db, clock: () => nowMs, mailer }, options);
+  const clock = () => nowMs;
+  const backend = await buildApp({ config, db: testDb.db, clock, mailer, saas }, options);
+  if (!sharedFake) backend.app.addHook('onClose', () => fake.close());
   await backend.app.ready();
 
   const call: TestServer['call'] = async (method, url, opts = {}) => {
@@ -155,7 +228,32 @@ export async function makeServer(
     const token = await signup(handle);
     const verified = await call('POST', '/v1/auth/verify-email', { body: { token } });
     if (verified.status !== 204) throw new Error('verify failed');
-    return { email, token: await login(email) };
+    const session = await login(email);
+    const me = await call('GET', '/v1/me', { token: session });
+    return { email, token: session, userId: me.body.id as string };
+  };
+
+  const newCreator: TestServer['newCreator'] = async (handle) => {
+    const user = await newUser(handle);
+    const created = await runCreationOnce({
+      config,
+      db: testDb.db,
+      saas,
+      clock,
+      log: backend.app.log,
+    });
+    if (created < 1) throw new Error('the creation job made no live stream');
+    return user;
+  };
+
+  const newOperator: TestServer['newOperator'] = async (name = 'ops') => {
+    const email = `${name}@example.com`;
+    await createOperator(
+      testDb.db,
+      { email, displayName: name, password: PASSWORD },
+      { scryptN: config.scryptN },
+    );
+    return login(email);
   };
 
   return {
@@ -163,6 +261,12 @@ export async function makeServer(
     db: testDb.db,
     mailer,
     config,
+    fake,
+    saas,
+    runCreation: () =>
+      runCreationOnce({ config, db: testDb.db, saas, clock, log: backend.app.log }),
+    newCreator,
+    newOperator,
     advance: (secs) => {
       nowMs += secs * 1000;
     },

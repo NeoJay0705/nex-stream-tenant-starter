@@ -19,7 +19,7 @@ afterAll(async () => {
   await testDb.drop();
 });
 
-/** Every operation of this task; later tasks extend it as they remove `pendingOperations`. */
+/** Every operation implemented so far; later tasks extend it as they remove `pendingOperations`. */
 const IMPLEMENTED = [
   'signup',
   'verifyEmail',
@@ -33,10 +33,20 @@ const IMPLEMENTED = [
   'changePassword',
   'searchUsers',
   'getFeatures',
+  'deleteAccount',
+  'getMyChannel',
+  'updateMyChannel',
+  'getStreamKey',
+  'resetStreamKey',
+  'endBroadcast',
+  'suspendUser',
+  'unsuspendUser',
+  'disableChannel',
+  'enableChannel',
   ...alwaysNotFound,
 ].sort();
 
-describe('every T3 operation with response validation', () => {
+describe('every implemented operation with response validation', () => {
   let s: TestServer;
   beforeAll(async () => {
     s = await makeServer(testDb);
@@ -124,6 +134,58 @@ describe('every T3 operation with response validation', () => {
       },
     ]);
     expect(found.body.next_cursor).toBeNull();
+
+    // Creator and SaaS-backed operations (T4a), against the fake S1
+    expect(await s.runCreation()).toBeGreaterThanOrEqual(1);
+    const owner = await s.login(email);
+    const mine = await s.call('GET', '/v1/me/channel', { token: owner });
+    step(mine, 200);
+    expect(mine.body).toMatchObject({ status: 'offline', server_url: expect.any(String) });
+    const patchedChannel = await s.call('PATCH', '/v1/me/channel', {
+      token: owner,
+      body: { title: 'Walking', quality_mode: 'abr', save_replays: true },
+    });
+    step(patchedChannel, 200);
+    expect(patchedChannel.body).toMatchObject({ title: 'Walking', server_url_changed: true });
+    const key = await s.call('GET', '/v1/me/channel/stream-key', { token: owner });
+    step(key, 200);
+    const reset = await s.call('POST', '/v1/me/channel/stream-key/reset', { token: owner });
+    step(reset, 200);
+    expect(reset.body.stream_key).not.toBe(key.body.stream_key);
+    const userId = (await s.call('GET', '/v1/me', { token: owner })).body.id as string;
+    const published = await s.fake.publish(reset.body.stream_key);
+    await testDb.db
+      .insertInto('broadcasts')
+      .values({
+        saas_broadcast_id: published.body.broadcast_id,
+        channel_user_id: userId,
+        state: 'live',
+        renditions: 'abr',
+        started_at: new Date(s.now()),
+      })
+      .execute();
+    const ended = await s.call('POST', '/v1/me/channel/end-broadcast', { token: owner });
+    step(ended, 200);
+    expect(ended.body.status).toBe('offline');
+    step(await s.call('POST', '/v1/me/channel/end-broadcast', { token: owner }), 409);
+    const operatorUser = (id: string, action: string) =>
+      s.call('POST', `/v1/admin/users/${id}/${action}`, { token: op });
+    const operatorChannel = (action: string) =>
+      s.call('POST', `/v1/admin/channels/walker/${action}`, { token: op });
+    const suspended = await operatorUser(userId, 'suspend');
+    step(suspended, 200);
+    expect(suspended.body).toMatchObject({ suspended: true });
+    step(await operatorUser(userId, 'unsuspend'), 200);
+    const disabled = await operatorChannel('disable');
+    step(disabled, 200);
+    expect(disabled.body).toMatchObject({ channel_disabled: true });
+    step(await operatorChannel('enable'), 200);
+    const owner2 = await s.login(email);
+    step(
+      await s.call('POST', '/v1/me/delete', { token: owner2, body: { password: PASSWORD } }),
+      204,
+    );
+    step(await s.call('GET', '/v1/me', { token: owner2 }), 401);
 
     // Features and the operations that always answer 404
     const features = await s.call('GET', '/v1/features');
@@ -259,9 +321,9 @@ describe('contract enforcement', () => {
       ['GET', '/v1/does-not-exist'],
       ['DELETE', '/v1/me'],
       ['GET', '/v1/channels/live'],
-      ['GET', '/v1/me/channel'],
-      ['POST', '/v1/me/delete'],
-      ['POST', '/v1/admin/channels/aurora/disable'],
+      ['GET', '/v1/channels/aurora'],
+      ['GET', '/v1/search/channels?q=au'],
+      ['PUT', '/v1/me/channel/cover'],
       ['GET', '/elsewhere'],
     ]) {
       const res = await s.call(method as string, url as string);

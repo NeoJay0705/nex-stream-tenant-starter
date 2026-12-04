@@ -17,9 +17,11 @@ export interface Config {
   rateLimitLivePerMinute: number;
   /** scrypt cost parameter N (a power of two); production 2^17, tests 2^14. */
   scryptN: number;
-  /** Prepared for the SaaS client (T4a); unused in the accounts part. */
-  saasBaseUrl: string | null;
-  saasApiKey: string | null;
+  /** SaaS S1 API base URL (no trailing slash) and API key (a secret: never logged). */
+  saasBaseUrl: string;
+  saasApiKey: string;
+  /** `reconnect_window_secs` of every live stream the creation job makes (0 to 1800). */
+  saasReconnectWindowSecs: number;
   openapiPath: string;
 }
 
@@ -68,11 +70,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     }
     return value;
   };
-  const optionalUrl = (name: string): string | null => {
-    const raw = env[name]?.trim();
-    if (!raw) return null;
-    return url(name, ['http:', 'https:']).replace(/\/+$/, '');
-  };
 
   const scryptN = int('SCRYPT_N', 2 ** 17, 2 ** 10, 2 ** 20);
   if ((scryptN & (scryptN - 1)) !== 0) problems.push('SCRYPT_N must be a power of two');
@@ -93,8 +90,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rateLimitAuthPerMinute: int('RATE_LIMIT_AUTH_PER_MINUTE', 20, 1, 1_000_000),
     rateLimitLivePerMinute: int('RATE_LIMIT_LIVE_PER_MINUTE', 600, 1, 1_000_000),
     scryptN,
-    saasBaseUrl: optionalUrl('SAAS_BASE_URL'),
-    saasApiKey: env.SAAS_API_KEY?.trim() || null,
+    saasBaseUrl: url('SAAS_BASE_URL', ['http:', 'https:']).replace(/\/+$/, ''),
+    saasApiKey: str('SAAS_API_KEY'),
+    saasReconnectWindowSecs: int('SAAS_RECONNECT_WINDOW_SECS', 60, 0, 1800),
     openapiPath: fileURLToPath(new URL('../../api/openapi.yaml', import.meta.url)),
   };
   if (problems.length > 0) throw new ConfigError(problems);

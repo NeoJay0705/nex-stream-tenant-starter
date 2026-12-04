@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../src/config.js';
 
-const base = { DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/starter' };
+const base = {
+  DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/starter',
+  SAAS_BASE_URL: 'http://127.0.0.1:4020',
+  SAAS_API_KEY: 'fake-key',
+};
 
 describe('configuration', () => {
   it('has the documented defaults', () => {
@@ -15,8 +19,9 @@ describe('configuration', () => {
       rateLimitAuthPerMinute: 20,
       rateLimitLivePerMinute: 600,
       scryptN: 2 ** 17,
-      saasBaseUrl: null,
-      saasApiKey: null,
+      saasBaseUrl: 'http://127.0.0.1:4020',
+      saasApiKey: 'fake-key',
+      saasReconnectWindowSecs: 60,
       logLevel: 'info',
     });
   });
@@ -37,6 +42,7 @@ describe('configuration', () => {
       SCRYPT_N: '16384',
       SAAS_BASE_URL: 'http://127.0.0.1:4020/',
       SAAS_API_KEY: 'fake-key',
+      SAAS_RECONNECT_WINDOW_SECS: '120',
     });
     expect(c).toMatchObject({
       port: 5000,
@@ -51,7 +57,24 @@ describe('configuration', () => {
       scryptN: 16384,
       saasBaseUrl: 'http://127.0.0.1:4020',
       saasApiKey: 'fake-key',
+      saasReconnectWindowSecs: 120,
     });
+  });
+
+  it('requires the SaaS base URL and API key', () => {
+    const noSaas = { DATABASE_URL: base.DATABASE_URL };
+    try {
+      loadConfig(noSaas);
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(ConfigError);
+      const problems = (err as ConfigError).problems.join('\n');
+      expect(problems).toContain('SAAS_BASE_URL is required');
+      expect(problems).toContain('SAAS_API_KEY is required');
+    }
+    expect(() => loadConfig({ ...base, SAAS_RECONNECT_WINDOW_SECS: '1801' })).toThrow(
+      /SAAS_RECONNECT_WINDOW_SECS/,
+    );
   });
 
   it('fails fast and lists every problem', () => {
@@ -66,6 +89,7 @@ describe('configuration', () => {
         RATE_LIMIT_AUTH_PER_MINUTE: '0',
         SCRYPT_N: '3000',
         SAAS_BASE_URL: 'not a url',
+        SAAS_RECONNECT_WINDOW_SECS: '-1',
       });
       expect.unreachable();
     } catch (err) {
@@ -80,6 +104,8 @@ describe('configuration', () => {
         'RATE_LIMIT_AUTH_PER_MINUTE',
         'SCRYPT_N',
         'SAAS_BASE_URL',
+        'SAAS_API_KEY',
+        'SAAS_RECONNECT_WINDOW_SECS',
       ]) {
         expect(problems, name).toContain(name);
       }

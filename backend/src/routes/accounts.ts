@@ -6,6 +6,7 @@ import { deliverMail, issueEmailToken } from '../mail-service.js';
 import { hashPassword, verifyPassword } from '../passwords.js';
 import { ApiError, unauthenticated, validationFailed } from '../problem.js';
 import { newId, randomToken, sha256Hex } from '../tokens.js';
+import { deleteSaasStream, lockChannel } from './saas-actions.js';
 
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
 /** Handles that cannot be registered: `/channels/live` is the live list (design U1). */
@@ -272,6 +273,23 @@ export const accountHandlers = {
       let revoke = trx.deleteFrom('sessions').where('user_id', '=', user.id);
       if (ctx.sessionHash) revoke = revoke.where('token_sha256', '!=', ctx.sessionHash);
       await revoke.execute();
+    });
+    return noContent;
+  },
+
+  async deleteAccount(ctx) {
+    const user = requireUser(ctx);
+    if (!(await verifyPassword(String(ctx.body.password), user.password_hash))) {
+      throw new ApiError(400, 'invalid_password', 'The password is wrong.');
+    }
+    await ctx.app.db.transaction().execute(async (trx) => {
+      // The row lock serialises with the creation job: it skips a locked channel, and after this
+      // transaction there is no channel left to create a stream for.
+      const channel = await lockChannel(trx, user.id);
+      const streamId = channel?.saas_live_stream_id ?? null;
+      if (streamId !== null) await deleteSaasStream(ctx, streamId);
+      // Cascades to sessions, email tokens, the channel, broadcasts and covers.
+      await trx.deleteFrom('users').where('id', '=', user.id).execute();
     });
     return noContent;
   },
