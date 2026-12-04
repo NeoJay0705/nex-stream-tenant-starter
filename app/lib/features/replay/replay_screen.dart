@@ -2,6 +2,7 @@ import 'package:api_client/api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../core/api_error.dart';
 import '../../core/channels/channels_repository.dart';
@@ -12,6 +13,7 @@ import '../../ui/format.dart';
 import '../../ui/l10n_x.dart';
 import '../../ui/panels.dart';
 import '../../ui/widgets.dart';
+import '../chat/chat_replay_panel.dart';
 import '../common/info_views.dart';
 import '../player/replay_player.dart';
 import '../replays/replay_widgets.dart';
@@ -77,16 +79,33 @@ class ReplayScreen extends ConsumerWidget {
   }
 }
 
-class ReplayView extends ConsumerWidget {
+class ReplayView extends ConsumerStatefulWidget {
   const ReplayView({required this.replay, super.key});
 
   final Replay replay;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReplayView> createState() => _ReplayViewState();
+}
+
+class _ReplayViewState extends ConsumerState<ReplayView> {
+  /// The player's current controller; the chat replay panel follows its position (Q14).
+  VideoPlayerController? _controller;
+
+  void _onController(VideoPlayerController controller) {
+    _controller = controller;
+    // Called while the player builds (initState, retry): rebuild this page after the frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _controller == controller) setState(() {});
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final r = replay;
+    final r = widget.replay;
+    final chatUrl = r.chatReplayUrl;
     final url = r.playbackUrl;
     final duration = formatClock(r.durationSecs);
     return ListView(
@@ -109,6 +128,7 @@ class ReplayView extends ConsumerWidget {
                       key: ValueKey(url),
                       url: resolveApiUrl(ref.watch(apiBaseUrlProvider), url),
                       durationSecs: r.durationSecs,
+                      onController: _onController,
                     )
                   : AspectRatio(
                       aspectRatio: 16 / 9,
@@ -184,9 +204,15 @@ class ReplayView extends ConsumerWidget {
             ),
           ),
         ),
-        // T6: the chat replay panel goes here, following the position of the replay player
-        // (`ReplayPlayerView.onController`). No chat code in this task.
-        const SizedBox(key: ValueKey('chat-replay-slot')),
+        // Chat replay (Q14): follows the position of the replay player; hidden without a chat replay URL.
+        if (chatUrl != null) ...[
+          const Gap(NxSpace.s4),
+          KeyedSubtree(
+            key: const ValueKey('chat-replay-slot'),
+            child: ChatReplayPanel(key: ValueKey(chatUrl), chatReplayUrl: chatUrl, controller: _controller),
+          ),
+        ] else
+          const SizedBox(key: ValueKey('chat-replay-slot')),
       ],
     );
   }

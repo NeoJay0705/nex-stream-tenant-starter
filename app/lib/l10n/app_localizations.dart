@@ -1879,6 +1879,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pause'**
   String get replayPause;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live chat'**
+  String get chatTitle;
+
+  /// No description provided for @chatReplayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat replay'**
+  String get chatReplayTitle;
+
+  /// No description provided for @chatListLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat messages'**
+  String get chatListLabel;
+
+  /// No description provided for @chatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. Say hello!'**
+  String get chatEmpty;
+
+  /// No description provided for @chatReplayEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages show up here as the replay plays.'**
+  String get chatReplayEmpty;
+
+  /// No description provided for @chatBadgeStreamer.
+  ///
+  /// In en, this message translates to:
+  /// **'Streamer'**
+  String get chatBadgeStreamer;
+
+  /// No description provided for @chatConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get chatConnecting;
+
+  /// No description provided for @chatReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get chatReconnecting;
+
+  /// No description provided for @chatUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat isn\'t available right now.'**
+  String get chatUnavailable;
+
+  /// No description provided for @chatLoginPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to join the chat.'**
+  String get chatLoginPrompt;
+
+  /// No description provided for @chatLoginAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get chatLoginAction;
+
+  /// No description provided for @chatVerifyPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email address to chat.'**
+  String get chatVerifyPrompt;
+
+  /// No description provided for @chatVerifyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify email'**
+  String get chatVerifyAction;
+
+  /// No description provided for @chatOperatorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator accounts can read the chat but can\'t post.'**
+  String get chatOperatorNote;
+
+  /// No description provided for @chatBannedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re banned from this chat. You can still read it.'**
+  String get chatBannedNote;
+
+  /// No description provided for @chatClosedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat is closed while the channel is offline.'**
+  String get chatClosedNote;
+
+  /// No description provided for @chatInputLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get chatInputLabel;
+
+  /// No description provided for @chatInputPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a message'**
+  String get chatInputPlaceholder;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatSend;
+
+  /// No description provided for @chatCounterAria.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max} characters'**
+  String chatCounterAria(int count, int max);
+
+  /// No description provided for @chatErrRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow down, you\'re posting too fast.'**
+  String get chatErrRateLimited;
+
+  /// No description provided for @chatRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get chatRetry;
+
+  /// No description provided for @chatErrTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That message is too long (at most {max} characters).'**
+  String chatErrTooLong(int max);
+
+  /// No description provided for @chatErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something first.'**
+  String get chatErrEmpty;
+
+  /// No description provided for @chatErrRoomClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat is closed.'**
+  String get chatErrRoomClosed;
+
+  /// No description provided for @chatErrNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t post in this chat.'**
+  String get chatErrNotAllowed;
+
+  /// No description provided for @chatModMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for the message of {name}'**
+  String chatModMenu(String name);
+
+  /// No description provided for @chatModDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message'**
+  String get chatModDelete;
+
+  /// No description provided for @chatModBan.
+  ///
+  /// In en, this message translates to:
+  /// **'Ban user'**
+  String get chatModBan;
+
+  /// No description provided for @chatBanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ban {name}?'**
+  String chatBanTitle(String name);
+
+  /// No description provided for @chatBanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They won\'t be able to post in your chat until you unban them. Their messages stay.'**
+  String get chatBanBody;
+
+  /// No description provided for @chatBanConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Ban user'**
+  String get chatBanConfirm;
+
+  /// No description provided for @chatBanned.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is banned from your chat.'**
+  String chatBanned(String name);
+
+  /// No description provided for @chBansSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Banned users'**
+  String get chBansSection;
+
+  /// No description provided for @chBansHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'People banned from your chat can still read it but can\'t post.'**
+  String get chBansHelp;
+
+  /// No description provided for @chBansEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is banned.'**
+  String get chBansEmpty;
+
+  /// No description provided for @chBansBannedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Banned {date}'**
+  String chBansBannedAt(String date);
+
+  /// No description provided for @chBansUnban.
+  ///
+  /// In en, this message translates to:
+  /// **'Unban'**
+  String get chBansUnban;
+
+  /// No description provided for @chBansUnbanAria.
+  ///
+  /// In en, this message translates to:
+  /// **'Unban {name}'**
+  String chBansUnbanAria(String name);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

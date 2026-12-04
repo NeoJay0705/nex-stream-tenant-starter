@@ -17,6 +17,7 @@ import '../../ui/l10n_x.dart';
 import '../../ui/panels.dart';
 import '../../ui/visible_poller.dart';
 import '../../ui/widgets.dart';
+import '../chat/chat_panel.dart';
 import '../common/info_views.dart';
 import '../player/stream_player.dart';
 import 'replays_section.dart';
@@ -255,6 +256,8 @@ class _ChannelViewState extends ConsumerState<ChannelView> {
             if (playable) ViewerCount(count: c.viewerCount, color: NxColors.text, size: NxType.sizeBase),
           ],
         ),
+        const Gap(NxSpace.s5),
+        ChatPanel(key: ValueKey('chat-${c.handle}'), handle: c.handle.toLowerCase()),
         const Gap(NxSpace.s6),
         ReplaysSection(channel: c),
       ],

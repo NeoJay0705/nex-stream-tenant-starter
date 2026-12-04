@@ -14,11 +14,12 @@ import '../../ui/cover.dart';
 import '../../ui/l10n_x.dart';
 import '../../ui/panels.dart';
 import '../../ui/widgets.dart';
+import '../chat/banned_users.dart';
 import 'creator_parts.dart';
 
 const int kTitleMax = 100;
 
-/// Channel settings: title, cover image and quality mode. Allowed while the channel is still preparing (stored).
+/// Channel settings: title, cover image, quality mode, replays and banned users. Allowed while the channel is still preparing (stored).
 class ChannelSettingsScreen extends ConsumerWidget {
   const ChannelSettingsScreen({super.key});
 
@@ -63,6 +64,14 @@ class ChannelSettingsScreen extends ConsumerWidget {
                   help: l.chReplaysHelp,
                   child: _SaveReplaysSwitch(channel: channel),
                 ),
+                if (me != null) ...[
+                  const Gap(NxSpace.s4),
+                  _Section(
+                    title: l.chBansSection,
+                    help: l.chBansHelp,
+                    child: BannedUsersList(userId: me.id),
+                  ),
+                ],
               ],
             ),
           ),

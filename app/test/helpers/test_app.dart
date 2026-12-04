@@ -15,10 +15,13 @@ import 'package:nexlive/core/locale.dart';
 import 'package:nexlive/core/session/auth_repository.dart';
 import 'package:nexlive/core/session/session_controller.dart';
 import 'package:nexlive/l10n/app_localizations.dart';
+import 'package:nexlive/features/chat/chat_repository.dart';
+import 'package:nexlive/features/chat/chat_socket.dart';
 import 'package:nexlive/features/player/stream_player.dart';
 import 'package:nexlive/routing/router.dart';
 import 'package:nexlive/theme/app_theme.dart';
 
+import 'chat_fakes.dart';
 import 'fakes.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
@@ -52,6 +55,7 @@ class TestEnv {
     MockAuthRepository? repo,
     FakeChannelsRepository? channels,
     FakePlayerHost? player,
+    FakeChatRepository? chat,
     this.clock,
     this.playerBuilder,
     this.realSession = false,
@@ -59,6 +63,7 @@ class TestEnv {
   }) : repo = repo ?? MockAuthRepository(),
        channels = channels ?? FakeChannelsRepository(),
        player = player ?? FakePlayerHost(),
+       chat = chat ?? FakeChatRepository(),
        store = MemoryKeyValueStore();
 
   final Me? me;
@@ -68,6 +73,10 @@ class TestEnv {
   final MockAuthRepository repo;
   final FakeChannelsRepository channels;
   final FakePlayerHost player;
+
+  /// The chat backend: the REST side (token, moderation, bans, chat replay) and the sockets.
+  final FakeChatRepository chat;
+  final FakeChatSockets sockets = FakeChatSockets();
   final DateTime Function()? clock;
 
   /// Keeps the app's own live player (on the fake controllers of [video]) instead of the placeholder (E9 tests).
@@ -84,6 +93,8 @@ class TestEnv {
     authRepositoryProvider.overrideWithValue(repo),
     channelsRepositoryProvider.overrideWithValue(channels),
     videoControllerFactoryProvider.overrideWithValue(video.create),
+    chatRepositoryProvider.overrideWithValue(chat),
+    chatSocketFactoryProvider.overrideWithValue(sockets.create),
     if (!realPlayer || playerBuilder != null)
       streamPlayerBuilderProvider.overrideWithValue(playerBuilder ?? player.build),
     coverPickerProvider.overrideWithValue(picker),

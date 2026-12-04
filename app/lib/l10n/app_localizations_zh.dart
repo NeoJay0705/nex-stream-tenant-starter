@@ -962,6 +962,137 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get replayPause => 'Pause';
+
+  @override
+  String get chatTitle => 'Live chat';
+
+  @override
+  String get chatReplayTitle => 'Chat replay';
+
+  @override
+  String get chatListLabel => 'Chat messages';
+
+  @override
+  String get chatEmpty => 'No messages yet. Say hello!';
+
+  @override
+  String get chatReplayEmpty => 'Messages show up here as the replay plays.';
+
+  @override
+  String get chatBadgeStreamer => 'Streamer';
+
+  @override
+  String get chatConnecting => 'Connecting…';
+
+  @override
+  String get chatReconnecting => 'Reconnecting…';
+
+  @override
+  String get chatUnavailable => 'Chat isn\'t available right now.';
+
+  @override
+  String get chatLoginPrompt => 'Log in to join the chat.';
+
+  @override
+  String get chatLoginAction => 'Log in';
+
+  @override
+  String get chatVerifyPrompt => 'Verify your email address to chat.';
+
+  @override
+  String get chatVerifyAction => 'Verify email';
+
+  @override
+  String get chatOperatorNote => 'Operator accounts can read the chat but can\'t post.';
+
+  @override
+  String get chatBannedNote => 'You\'re banned from this chat. You can still read it.';
+
+  @override
+  String get chatClosedNote => 'The chat is closed while the channel is offline.';
+
+  @override
+  String get chatInputLabel => 'Message';
+
+  @override
+  String get chatInputPlaceholder => 'Send a message';
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String chatCounterAria(int count, int max) {
+    return '$count of $max characters';
+  }
+
+  @override
+  String get chatErrRateLimited => 'Slow down, you\'re posting too fast.';
+
+  @override
+  String get chatRetry => 'Send again';
+
+  @override
+  String chatErrTooLong(int max) {
+    return 'That message is too long (at most $max characters).';
+  }
+
+  @override
+  String get chatErrEmpty => 'Write something first.';
+
+  @override
+  String get chatErrRoomClosed => 'The chat is closed.';
+
+  @override
+  String get chatErrNotAllowed => 'You can\'t post in this chat.';
+
+  @override
+  String chatModMenu(String name) {
+    return 'Actions for the message of $name';
+  }
+
+  @override
+  String get chatModDelete => 'Delete message';
+
+  @override
+  String get chatModBan => 'Ban user';
+
+  @override
+  String chatBanTitle(String name) {
+    return 'Ban $name?';
+  }
+
+  @override
+  String get chatBanBody => 'They won\'t be able to post in your chat until you unban them. Their messages stay.';
+
+  @override
+  String get chatBanConfirm => 'Ban user';
+
+  @override
+  String chatBanned(String name) {
+    return '$name is banned from your chat.';
+  }
+
+  @override
+  String get chBansSection => 'Banned users';
+
+  @override
+  String get chBansHelp => 'People banned from your chat can still read it but can\'t post.';
+
+  @override
+  String get chBansEmpty => 'No one is banned.';
+
+  @override
+  String chBansBannedAt(String date) {
+    return 'Banned $date';
+  }
+
+  @override
+  String get chBansUnban => 'Unban';
+
+  @override
+  String chBansUnbanAria(String name) {
+    return 'Unban $name';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -1905,4 +2036,135 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get replayPause => '暫停';
+
+  @override
+  String get chatTitle => '直播聊天室';
+
+  @override
+  String get chatReplayTitle => '聊天重播';
+
+  @override
+  String get chatListLabel => '聊天訊息';
+
+  @override
+  String get chatEmpty => '還沒有訊息，來打個招呼吧！';
+
+  @override
+  String get chatReplayEmpty => '重播進行時，訊息會顯示在這裡。';
+
+  @override
+  String get chatBadgeStreamer => '實況主';
+
+  @override
+  String get chatConnecting => '連線中…';
+
+  @override
+  String get chatReconnecting => '重新連線中…';
+
+  @override
+  String get chatUnavailable => '聊天室目前無法使用。';
+
+  @override
+  String get chatLoginPrompt => '登入後即可參與聊天。';
+
+  @override
+  String get chatLoginAction => '登入';
+
+  @override
+  String get chatVerifyPrompt => '驗證電子郵件後即可發言。';
+
+  @override
+  String get chatVerifyAction => '驗證電子郵件';
+
+  @override
+  String get chatOperatorNote => '營運人員帳號可以閱讀聊天室，但無法發言。';
+
+  @override
+  String get chatBannedNote => '你已被禁止在此聊天室發言，仍可閱讀。';
+
+  @override
+  String get chatClosedNote => '頻道離線時聊天室關閉。';
+
+  @override
+  String get chatInputLabel => '訊息';
+
+  @override
+  String get chatInputPlaceholder => '傳送訊息';
+
+  @override
+  String get chatSend => '傳送';
+
+  @override
+  String chatCounterAria(int count, int max) {
+    return '$count / $max 個字元';
+  }
+
+  @override
+  String get chatErrRateLimited => '請慢一點，發言太快了。';
+
+  @override
+  String get chatRetry => '再傳一次';
+
+  @override
+  String chatErrTooLong(int max) {
+    return '訊息太長（最多 $max 個字元）。';
+  }
+
+  @override
+  String get chatErrEmpty => '請先輸入內容。';
+
+  @override
+  String get chatErrRoomClosed => '聊天室已關閉。';
+
+  @override
+  String get chatErrNotAllowed => '你無法在此聊天室發言。';
+
+  @override
+  String chatModMenu(String name) {
+    return '$name 的訊息操作';
+  }
+
+  @override
+  String get chatModDelete => '刪除訊息';
+
+  @override
+  String get chatModBan => '封鎖使用者';
+
+  @override
+  String chatBanTitle(String name) {
+    return '封鎖 $name？';
+  }
+
+  @override
+  String get chatBanBody => '在你解除封鎖之前，對方無法在你的聊天室發言，其訊息會保留。';
+
+  @override
+  String get chatBanConfirm => '封鎖使用者';
+
+  @override
+  String chatBanned(String name) {
+    return '已在你的聊天室封鎖 $name。';
+  }
+
+  @override
+  String get chBansSection => '已封鎖的使用者';
+
+  @override
+  String get chBansHelp => '被封鎖的人仍可閱讀你的聊天室，但無法發言。';
+
+  @override
+  String get chBansEmpty => '目前沒有封鎖任何人。';
+
+  @override
+  String chBansBannedAt(String date) {
+    return '封鎖於 $date';
+  }
+
+  @override
+  String get chBansUnban => '解除封鎖';
+
+  @override
+  String chBansUnbanAria(String name) {
+    return '解除封鎖 $name';
+  }
 }

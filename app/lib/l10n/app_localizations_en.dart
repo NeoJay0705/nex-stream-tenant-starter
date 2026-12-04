@@ -962,4 +962,135 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get replayPause => 'Pause';
+
+  @override
+  String get chatTitle => 'Live chat';
+
+  @override
+  String get chatReplayTitle => 'Chat replay';
+
+  @override
+  String get chatListLabel => 'Chat messages';
+
+  @override
+  String get chatEmpty => 'No messages yet. Say hello!';
+
+  @override
+  String get chatReplayEmpty => 'Messages show up here as the replay plays.';
+
+  @override
+  String get chatBadgeStreamer => 'Streamer';
+
+  @override
+  String get chatConnecting => 'Connecting…';
+
+  @override
+  String get chatReconnecting => 'Reconnecting…';
+
+  @override
+  String get chatUnavailable => 'Chat isn\'t available right now.';
+
+  @override
+  String get chatLoginPrompt => 'Log in to join the chat.';
+
+  @override
+  String get chatLoginAction => 'Log in';
+
+  @override
+  String get chatVerifyPrompt => 'Verify your email address to chat.';
+
+  @override
+  String get chatVerifyAction => 'Verify email';
+
+  @override
+  String get chatOperatorNote => 'Operator accounts can read the chat but can\'t post.';
+
+  @override
+  String get chatBannedNote => 'You\'re banned from this chat. You can still read it.';
+
+  @override
+  String get chatClosedNote => 'The chat is closed while the channel is offline.';
+
+  @override
+  String get chatInputLabel => 'Message';
+
+  @override
+  String get chatInputPlaceholder => 'Send a message';
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String chatCounterAria(int count, int max) {
+    return '$count of $max characters';
+  }
+
+  @override
+  String get chatErrRateLimited => 'Slow down, you\'re posting too fast.';
+
+  @override
+  String get chatRetry => 'Send again';
+
+  @override
+  String chatErrTooLong(int max) {
+    return 'That message is too long (at most $max characters).';
+  }
+
+  @override
+  String get chatErrEmpty => 'Write something first.';
+
+  @override
+  String get chatErrRoomClosed => 'The chat is closed.';
+
+  @override
+  String get chatErrNotAllowed => 'You can\'t post in this chat.';
+
+  @override
+  String chatModMenu(String name) {
+    return 'Actions for the message of $name';
+  }
+
+  @override
+  String get chatModDelete => 'Delete message';
+
+  @override
+  String get chatModBan => 'Ban user';
+
+  @override
+  String chatBanTitle(String name) {
+    return 'Ban $name?';
+  }
+
+  @override
+  String get chatBanBody => 'They won\'t be able to post in your chat until you unban them. Their messages stay.';
+
+  @override
+  String get chatBanConfirm => 'Ban user';
+
+  @override
+  String chatBanned(String name) {
+    return '$name is banned from your chat.';
+  }
+
+  @override
+  String get chBansSection => 'Banned users';
+
+  @override
+  String get chBansHelp => 'People banned from your chat can still read it but can\'t post.';
+
+  @override
+  String get chBansEmpty => 'No one is banned.';
+
+  @override
+  String chBansBannedAt(String date) {
+    return 'Banned $date';
+  }
+
+  @override
+  String get chBansUnban => 'Unban';
+
+  @override
+  String chBansUnbanAria(String name) {
+    return 'Unban $name';
+  }
 }

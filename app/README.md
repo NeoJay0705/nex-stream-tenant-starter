@@ -58,11 +58,41 @@ app came back from the background (no autoplay on return), disposes the controll
 restarts at the live edge; the muted home preview is recreated and plays again on return to the foreground. The replay
 player never recreates its controller: pause, background and a route over it keep the position. Flutter has no rewind (D2).
 
+## Chat (iteration 2)
+
+Code in `lib/features/chat/` (design E10, E11; contract `api/chat-protocol.md`):
+
+| File | Content |
+|---|---|
+| `chat_protocol.dart` | frame types, runtime guards (`parseServerFrame`, `parseChatReplayResponse`: an invalid frame is ignored), close codes, socket URL (`http`→`ws`, `https`→`wss`) |
+| `chat_state.dart` | close-code decision (`4001` renew, `4003` stop, others back off), backoff (1 s doubling, cap 30 s, reset on `hello`), history merge by id (same rules as `web/src/chat/state.ts`) |
+| `chat_client.dart` | one connection: token → socket → first frame `auth` → frames → `ChatState` (Flutter-free) |
+| `chat_socket.dart` | `ChatSocket` on `web_socket_channel` (3.0.3), behind `chatSocketFactoryProvider` |
+| `chat_providers.dart` | `chatControllerProvider(handle)` (reconnects with a new token when the user or the email-verified state changes), banned users notifier |
+| `chat_repository.dart` | chat token, owner moderation (delete, ban, unban, list bans) and chat replay pages |
+| `chat_panel.dart`, `chat_widgets.dart` | live panel on the channel page (hidden on a disabled channel), message rows (plain text only), owner menu |
+| `chat_replay.dart`, `chat_replay_panel.dart` | chat replay loader (pages by `from_ms` ahead of the position, refetch on a seek out of the window) and its panel in the replay screen slot (hidden without `chat_replay_url`) |
+| `banned_users.dart` | "Banned users" section of Channel settings |
+
+Widget tests replace `chatSocketFactoryProvider` and `chatRepositoryProvider` with fakes (`test/helpers/chat_fakes.dart`,
+wired into `TestEnv`); the host integration test `test/integration/chat_flow_test.dart` talks to the mock.
+
+## Unverified on a device (iteration 2, R12)
+
+Joins the deferred T6b restart (`docs/20261204-0120_tenant-starter-ui_tasks.md`). Host tests only cover these:
+
+- Flutter VOD playback and seek on the replay screen (scrubbing the progress bar, position kept on pause, background and a covering route).
+- Chat replay sync with a real player position (the host tests move a fake controller).
+- Resume at the live edge after a pause or a return from the background (E9, R1).
+- Long-window live playback (sliding window of the live playlist).
+- The chat WebSocket on Android (`web_socket_channel` to the mock through `adb reverse`, `auth` first frame, `4001` renewal after 5 minutes, reconnect after a network change or after the app returns from the background).
+- The replay screen layout with a real video surface, the search keyboard (search action, dismissal, layout with the keyboard open) and lifecycle events in general.
+
 ## Preview screenshots
 
 `tool/preview_shots.sh [output-dir] [cjk-font-file]` renders the main screens with widget tests (fake data,
 a placeholder instead of video) at 390×844 logical px in English and Traditional Chinese into
-`output-dir` (default `<tmp>/t8-shots`). Inter is bundled; the CJK font is searched in the system font folders
+`output-dir` (default `<tmp>/t8-shots`; iteration 2 adds the chat, banned users and chat replay shots `23`–`30`). Inter is bundled; the CJK font is searched in the system font folders
 or given as the second argument (`PREVIEW_CJK_FONT`). The test (`test/preview/screenshots_test.dart`) is skipped
 unless `PREVIEW_SHOTS=1`, so plain `flutter test` does not write files.
 
@@ -73,7 +103,7 @@ unless `PREVIEW_SHOTS=1`, so plain `flutter test` does not write files.
 | `lib/core` | config, secure storage, API providers (Dio + bearer interceptor), auth repository, session, locale, error mapping |
 | `lib/core/channels` | channels repository (public, creator, heartbeat), viewer id (random UUID stored once per install) |
 | `lib/core` (more) | `cover_picker.dart` (`image_picker` behind `coverPickerProvider`, client-side type and size checks), `clock.dart` |
-| `lib/features` | account screens, settings, shell with the bottom navigation, `home`, `channel` (with its Replays section), `search`, `replay` (replay page), `replays` (shared cards and paging widgets), `player` (`video_player`: live HLS player and replay player), `creator` (dashboard, channel settings, setup guide, replays), `common` |
+| `lib/features` | account screens, settings, shell with the bottom navigation, `home`, `channel` (with its chat panel and Replays section), `search`, `replay` (replay page with the chat replay), `replays` (shared cards and paging widgets), `player` (`video_player`: live HLS player and replay player), `chat` (live chat, moderation, chat replay, banned users), `creator` (dashboard, channel settings with Banned users, setup guide, replays), `common` |
 | `lib/ui` | shared widgets: generated cover (same algorithm as `web/src/lib/cover.ts`), LIVE badge, viewer count, 5 s visible poller |
 | `lib/routing` | go_router with the guards (`guardRedirect`) |
 | `lib/theme` | `tokens.g.dart` (generated: `node scripts/gen-tokens.mjs --dart`) and the dark Material 3 theme |

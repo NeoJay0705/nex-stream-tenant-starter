@@ -16,11 +16,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexlive/app.dart';
 import 'package:nexlive/core/locale.dart';
+import 'package:nexlive/features/chat/chat_protocol.dart' show ChatReplayPage;
 import 'package:nexlive/features/player/stream_player.dart' show StreamPlayerSpec, videoSurfaceBuilderProvider;
 import 'package:nexlive/routing/router.dart';
 import 'package:nexlive/ui/cover.dart';
 import 'package:video_player/video_player.dart' show VideoPlayerController;
 
+import '../helpers/chat_fakes.dart';
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
 
@@ -167,6 +169,44 @@ Me _me() => Me(
   locale: 'en',
   role: Role.user,
 );
+
+/// The owner of `@aurora` (moderation menu on the channel page).
+Me _owner() => Me(
+  id: 'u-aurora',
+  email: 'aurora@example.com',
+  emailVerified: true,
+  handle: 'aurora',
+  displayName: 'Aurora',
+  locale: 'en',
+  role: Role.user,
+);
+
+/// Messages of the demo chat; the texts are what viewers typed (shown as they are, in both languages).
+final _chatHistory = [
+  chatMessageJson('c1', userId: 'u-ann', name: 'Ann', text: 'this synth line is unreal', offsetMs: 1000),
+  chatMessageJson(
+    'c2',
+    userId: 'u-aurora',
+    name: 'Aurora',
+    streamer: true,
+    text: 'thanks for hanging out tonight!',
+    offsetMs: 9000,
+  ),
+  chatMessageJson('c3', userId: 'u-bob', name: 'Bob', text: 'playlist? https://example.com/playlist', offsetMs: 14000),
+  chatMessageJson('c4', userId: 'u-cy', name: 'Cy', text: '<b>first time here</b> 你好 👋', offsetMs: 21000),
+  chatMessageJson('c5', userId: 'u-ann', name: 'Ann', text: 'turn it up a little', offsetMs: 30000),
+];
+
+final _replayChat = [
+  for (final (i, e) in [
+    ('Ann', 'here for the sunset part', 600000),
+    ('Bob', 'that drop at 18 minutes', 1020000),
+    ('Cy', 'saving this one 💜', 1100000),
+    ('Ann', 'lights are perfect', 1121000),
+    ('Bob', 'not yet shown', 1300000),
+  ].indexed)
+    chatMessage('rc$i', userId: 'u-${e.$1.toLowerCase()}', name: e.$1, text: e.$2, offsetMs: e.$3),
+];
 
 FakeChannelsRepository _repo() {
   final r = FakeChannelsRepository();
@@ -324,14 +364,18 @@ void main() {
     FakeChannelsRepository? repo,
     double height = 844,
     bool settle = true,
+    bool guest = false,
+    Me? me,
+    void Function(TestEnv env)? prepare,
     Future<void> Function(TestEnv env)? after,
   }) async {
     final env = TestEnv(
-      me: _me(),
+      me: guest ? null : (me ?? _me()),
       channels: repo ?? _repo(),
       clock: () => _now,
       playerBuilder: _PreviewPlayerHost().build,
     );
+    prepare?.call(env);
     reduceMotion(tester);
     tester.view.physicalSize = Size(390 * 2, height * 2);
     tester.view.devicePixelRatio = 2;
@@ -475,6 +519,129 @@ void main() {
         );
         await shoot(tester, '21-replay-notfound', path: '/@aurora/replays/ghost', locale: locale);
         await shoot(tester, '22-creator-replays', path: '/creator/replays', locale: locale, height: 1100);
+      });
+      Future<void> hello(WidgetTester t, TestEnv env, Map<String, Object?> frame) async {
+        env.sockets.last.frame(frame);
+        await t.pump();
+        await t.pump();
+      }
+
+      testWidgets('chat: live panel', (tester) async {
+        await shoot(
+          tester,
+          '23-chat-live',
+          path: '/@aurora',
+          locale: locale,
+          height: 1300,
+          after: (env) => hello(tester, env, helloJson(history: _chatHistory)),
+        );
+      });
+      testWidgets('chat: guest prompt', (tester) async {
+        await shoot(
+          tester,
+          '24-chat-guest',
+          path: '/@aurora',
+          locale: locale,
+          height: 1300,
+          guest: true,
+          after: (env) =>
+              hello(tester, env, helloJson(canPost: false, reason: 'login_required', history: _chatHistory)),
+        );
+      });
+      testWidgets('chat: owner menu', (tester) async {
+        await shoot(
+          tester,
+          '25-chat-owner-menu',
+          path: '/@aurora',
+          locale: locale,
+          height: 1300,
+          me: _owner(),
+          after: (env) async {
+            await hello(tester, env, helloJson(history: _chatHistory));
+            await tester.tap(find.byKey(const ValueKey('chat-menu-c3')));
+            await tester.pumpAndSettle();
+          },
+        );
+      });
+      testWidgets('chat: owner ban dialog', (tester) async {
+        await shoot(
+          tester,
+          '26-chat-ban-dialog',
+          path: '/@aurora',
+          locale: locale,
+          height: 1300,
+          me: _owner(),
+          after: (env) async {
+            await hello(tester, env, helloJson(history: _chatHistory));
+            await tester.tap(find.byKey(const ValueKey('chat-menu-c3')));
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const ValueKey('chat-ban')));
+            await tester.pumpAndSettle();
+          },
+        );
+      });
+      testWidgets('chat: banned note', (tester) async {
+        await shoot(
+          tester,
+          '27-chat-banned',
+          path: '/@aurora',
+          locale: locale,
+          height: 1300,
+          after: (env) => hello(tester, env, helloJson(canPost: false, reason: 'banned', history: _chatHistory)),
+        );
+      });
+      testWidgets('chat: closed room', (tester) async {
+        await shoot(
+          tester,
+          '28-chat-closed',
+          path: '/@trail_ben',
+          locale: locale,
+          height: 1300,
+          after: (env) => hello(tester, env, helloJson(room: 'closed', history: _chatHistory)),
+        );
+      });
+      testWidgets('channel settings: banned users', (tester) async {
+        await shoot(
+          tester,
+          '29-creator-settings-bans',
+          path: '/creator/settings',
+          locale: locale,
+          height: 3000,
+          prepare: (env) => env.chat.bansList = [
+            ChatBan(userId: 'b1', displayName: 'Spammer 99', bannedAt: DateTime.utc(2026, 12, 4, 19, 12)),
+            ChatBan(userId: 'b2', displayName: 'Rude Rick', bannedAt: DateTime.utc(2026, 12, 3, 21, 5)),
+            ChatBan(userId: 'b3', displayName: '洗版仔', bannedAt: DateTime.utc(2026, 12, 2, 8, 30)),
+          ],
+        );
+      });
+      testWidgets('replay with chat replay', (tester) async {
+        final repo = _repo();
+        repo.replaysByHandle['aurora'] = [
+          replayOf(
+            id: 'r1',
+            title: 'Late night drive · synthwave',
+            startedAt: DateTime.utc(2026, 12, 3, 12),
+            durationSecs: 3723,
+            chatReplayUrl: '/chat/replays/r1/messages',
+          ),
+        ];
+        await shoot(
+          tester,
+          '30-replay-chat',
+          path: '/@aurora/replays/r1',
+          locale: locale,
+          repo: repo,
+          height: 1250,
+          prepare: (env) => env.chat.replayHandler = (url, from) async {
+            final rest = _replayChat.where((m) => m.offsetMs >= from).toList();
+            return ChatReplayPage(messages: rest, nextFromMs: null);
+          },
+          after: (env) async {
+            env.video.last.moveTo(const Duration(minutes: 18, seconds: 42));
+            await tester.pump();
+            await tester.pump();
+          },
+        );
       });
       testWidgets('settings (account)', (tester) async {
         await shoot(tester, '14-settings', path: '/settings', locale: locale);
