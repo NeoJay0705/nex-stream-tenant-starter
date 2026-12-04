@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useChannel } from '../api/queries';
@@ -66,7 +66,7 @@ function ChannelPage({ handle }: { handle: string }) {
 function Stage({ children, status }: { children: React.ReactNode; status: string }) {
   return (
     <div
-      className="fade-in relative aspect-video max-h-[78vh] w-full overflow-hidden rounded-xl border border-line bg-black shadow-2xl shadow-black/50"
+      className="stage fade-in relative aspect-video max-h-[78vh] w-full overflow-hidden rounded-xl border border-line bg-black shadow-2xl shadow-black/50"
       data-testid="stage"
       data-status={status}
     >
@@ -104,6 +104,7 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
   const title = useChannelTitle()(channel);
   const [playing, setPlaying] = useState(false);
   const [player, setPlayer] = useState<PlayerHandle | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   // D9: heartbeats only while the channel page's player is actually playing.
   useHeartbeat(channel.handle, playing);
 
@@ -131,6 +132,8 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
 
   const playable = channel.status === 'live' || channel.status === 'reconnecting';
   const showVideo = playable && channel.playback_url !== null;
+  // On a rewind channel the rewind bar is the only player UI (one seek bar): no native controls.
+  const showRewind = showVideo && channel.rewind;
 
   return (
     <div
@@ -141,50 +144,53 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
       {/* Q10: the chat is right of the player from 1024 px, below the channel info otherwise. */}
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          <Stage status={channel.status}>
-            {showVideo ? (
-              <HlsVideo
-                key={channel.playback_url}
-                src={channel.playback_url ?? ''}
-                autoPlay="sound-then-muted"
-                controls
-                label={t('channelPlayerLabel')}
-                onPlayingChange={setPlaying}
-                rewind={channel.rewind}
-                onHandle={setPlayer}
-                testId="channel-video"
-                className="size-full bg-black object-contain"
-              />
-            ) : (
-              <>
-                <div className="absolute inset-0 opacity-50 blur-xl saturate-50">
-                  <Cover
-                    handle={channel.handle}
-                    displayName={channel.display_name}
-                    coverUrl={channel.cover_url}
+          {/* The fullscreen target: the stage plus the rewind bar, so the bar stays usable. */}
+          <div ref={shellRef} className="player-shell flex min-w-0 flex-col gap-6">
+            <Stage status={channel.status}>
+              {showVideo ? (
+                <HlsVideo
+                  key={channel.playback_url}
+                  src={channel.playback_url ?? ''}
+                  autoPlay="sound-then-muted"
+                  controls={!channel.rewind}
+                  label={t('channelPlayerLabel')}
+                  onPlayingChange={setPlaying}
+                  rewind={channel.rewind}
+                  onHandle={setPlayer}
+                  testId="channel-video"
+                  className="size-full bg-black object-contain"
+                />
+              ) : (
+                <>
+                  <div className="absolute inset-0 opacity-50 blur-xl saturate-50">
+                    <Cover
+                      handle={channel.handle}
+                      displayName={channel.display_name}
+                      coverUrl={channel.cover_url}
+                    />
+                  </div>
+                  <Notice
+                    icon={<SignalOffIcon width={26} height={26} />}
+                    title={t('channelOfflineTitle', { name: channel.display_name })}
+                    body={t('channelOfflineBody')}
+                  />
+                </>
+              )}
+              {channel.status === 'reconnecting' && (
+                <div data-testid="channel-reconnecting" className="contents">
+                  <Notice
+                    tone="warning"
+                    icon={<Spinner width={26} height={26} />}
+                    title={t('channelReconnectingTitle')}
+                    body={t('channelReconnectingBody')}
                   />
                 </div>
-                <Notice
-                  icon={<SignalOffIcon width={26} height={26} />}
-                  title={t('channelOfflineTitle', { name: channel.display_name })}
-                  body={t('channelOfflineBody')}
-                />
-              </>
-            )}
-            {channel.status === 'reconnecting' && (
-              <div data-testid="channel-reconnecting" className="contents">
-                <Notice
-                  tone="warning"
-                  icon={<Spinner width={26} height={26} />}
-                  title={t('channelReconnectingTitle')}
-                  body={t('channelReconnectingBody')}
-                />
-              </div>
-            )}
-          </Stage>
+              )}
+            </Stage>
 
-          {/* E8: only for a recorded live stream; heartbeats keep running while rewound (Q7). */}
-          {showVideo && channel.rewind && <RewindBar handle={player} />}
+            {/* E8: only for a recorded live stream; heartbeats keep running while rewound (Q7). */}
+            {showRewind && <RewindBar handle={player} fullscreenTarget={shellRef} />}
+          </div>
 
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-4">

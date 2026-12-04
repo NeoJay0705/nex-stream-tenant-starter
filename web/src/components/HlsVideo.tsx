@@ -12,6 +12,8 @@ export interface PlayerHandle {
   seekTo: (time: number) => void;
   /** Seeks to the live edge and plays. */
   goLive: () => void;
+  /** Mutes or unmutes (the rewind bar's mute button). */
+  setMuted: (muted: boolean) => void;
 }
 
 interface HlsVideoProps {
@@ -75,6 +77,9 @@ export function HlsVideo({
       seekTo: (time) => {
         video.currentTime = time;
       },
+      setMuted: (muted) => {
+        video.muted = muted;
+      },
       goLive: () => {
         const edge = liveEdge();
         if (edge !== null) video.currentTime = edge;
@@ -130,7 +135,8 @@ export function HlsVideo({
       data-testid={testId}
       className={className}
       aria-label={label}
-      controls={controls || blocked}
+      // Rewind channels have their own bar with a play button, which also covers blocked autoplay.
+      controls={controls || (blocked && !rewind)}
       muted={autoPlay === 'muted'}
       loop={false}
       playsInline

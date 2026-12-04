@@ -371,3 +371,23 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Unlayered on purpose: must beat the utility classes on the stage (max-h, aspect-video). */
+/* ---- fullscreen player shell (stage + rewind bar) ---- */
+.player-shell:fullscreen {
+  justify-content: center;
+  gap: 0;
+  background: #000;
+}
+.player-shell:fullscreen .stage {
+  max-height: none;
+  min-height: 0;
+  flex: 1;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.player-shell:fullscreen [data-testid='rewind-bar'] {
+  border-radius: 0;
+}

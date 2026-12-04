@@ -57,6 +57,16 @@ test.describe('A11 360 px width', () => {
   test('B9 channel page with rewind bar and replays has no horizontal scroll', async ({ page }) => {
     await page.goto('/@aurora');
     await expect(page.getByTestId('rewind-bar')).toBeVisible();
+    // The bar holds play, mute, LIVE, the label and fullscreen on one row, and the slider on its own.
+    const box = async (id: string) => page.getByTestId(id).boundingBox();
+    const seek = await box('rewind-seek');
+    const full = await box('rewind-fullscreen');
+    const bar = await box('rewind-bar');
+    expect(seek?.width ?? 0).toBeGreaterThan(200);
+    for (const b of [seek, full]) {
+      expect(b?.x ?? -1).toBeGreaterThanOrEqual(bar?.x ?? 0);
+      expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual((bar?.x ?? 0) + (bar?.width ?? 0));
+    }
     await expect(page.getByTestId('replay-card').first()).toBeVisible();
     await expect(page.getByTestId('chat-panel')).toHaveAttribute('data-status', 'open');
     await expectFits(page);

@@ -107,6 +107,83 @@ test.describe('B5 rewind', () => {
     await expect(page.getByTestId('rewind-bar')).toHaveCount(0);
   });
 
+  test('B5 a rewind channel has one seek UI: no native controls; the bar plays, pauses, mutes', async ({
+    page,
+  }) => {
+    await page.goto('/@aurora');
+    await expectPlaying(page);
+    const video = page.getByTestId('channel-video');
+    const play = page.getByTestId('rewind-play');
+    const mute = page.getByTestId('rewind-mute');
+    await expect(page.getByTestId('rewind-bar')).toBeVisible();
+    // No native controls (they would add a second timeline), also not through the autoplay fallback.
+    await expect(video).not.toHaveAttribute('controls', /.*/);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.controls)).toBe(false);
+    await expect(play).toHaveAttribute('aria-pressed', 'true');
+    await expect(play).toHaveAccessibleName('Pause');
+
+    // Pause stops playback; play resumes it.
+    await play.click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    await expect(play).toHaveAccessibleName('Play');
+    const t1 = await video.evaluate((v: HTMLVideoElement) => v.currentTime);
+    await page.waitForTimeout(1_500);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(t1, 1);
+    await play.click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+    await expect(play).toHaveAttribute('aria-pressed', 'true');
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 })
+      .toBeGreaterThan(t1 + 0.5);
+
+    // Mute toggles video.muted (autoplay may have started muted: toggle both ways).
+    const before = await video.evaluate((v: HTMLVideoElement) => v.muted);
+    await expect(mute).toHaveAttribute('aria-pressed', String(before));
+    await mute.click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(!before);
+    await expect(mute).toHaveAttribute('aria-pressed', String(!before));
+    await expect(mute).toHaveAccessibleName(before ? 'Mute' : 'Unmute');
+    await mute.click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(before);
+  });
+
+  test('B5 the fullscreen button fullscreens the player (video and bar) and exits again', async ({
+    page,
+  }) => {
+    await page.goto('/@aurora');
+    await expectPlaying(page);
+    const fs = page.getByTestId('rewind-fullscreen');
+    await expect(fs).toHaveAttribute('aria-pressed', 'false');
+    await expect(fs).toHaveAccessibleName('Enter full screen');
+    await fs.click();
+    // Asserted for real: document.fullscreenElement is the player shell holding the video and the bar.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const el = document.fullscreenElement;
+          return (
+            el !== null &&
+            el.contains(document.querySelector('[data-testid="channel-video"]')) &&
+            el.contains(document.querySelector('[data-testid="rewind-bar"]'))
+          );
+        }),
+      )
+      .toBe(true);
+    await expect(fs).toHaveAttribute('aria-pressed', 'true');
+    await expect(fs).toHaveAccessibleName('Exit full screen');
+    await fs.click();
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+    await expect(fs).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('B5 a live channel that is not recorded keeps the native controls', async ({ page }) => {
+    await page.goto('/@lofi_luna');
+    await expectPlaying(page);
+    await expect(page.getByTestId('channel-video')).toHaveAttribute('controls', '');
+    await expect(page.getByTestId('rewind-play')).toHaveCount(0);
+  });
+
   test('B5 an offline channel has no rewind bar', async ({ page }) => {
     await page.goto('/@trail_ben');
     await expect(page.getByTestId('channel-page')).toBeVisible();

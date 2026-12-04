@@ -89,3 +89,36 @@ export const SearchIcon = (p: IconProps) => (
     <path d="m20 20-3.5-3.5" />
   </svg>
 );
+
+export const PauseIcon = (p: IconProps) => (
+  <svg {...base} fill="currentColor" stroke="none" {...p}>
+    <rect x="6" y="5" width="4" height="14" rx="1" />
+    <rect x="14" y="5" width="4" height="14" rx="1" />
+  </svg>
+);
+
+export const VolumeIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 9.5v5h3.5l4.5 3.5v-12L7.5 9.5H4Z" />
+    <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+  </svg>
+);
+
+export const VolumeOffIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 9.5v5h3.5l4.5 3.5v-12L7.5 9.5H4Z" />
+    <path d="m16 9.5 5 5M21 9.5l-5 5" />
+  </svg>
+);
+
+export const FullscreenIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+  </svg>
+);
+
+export const FullscreenExitIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+  </svg>
+);
