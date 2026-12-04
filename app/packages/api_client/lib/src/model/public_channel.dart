@@ -34,6 +34,8 @@ class PublicChannel {
     required  this.viewerCount,
 
     required  this.playbackUrl,
+
+    required  this.rewind,
   });
 
   @JsonKey(
@@ -124,6 +126,19 @@ class PublicChannel {
 
 
 
+      /// True while the current broadcast is recorded and the playlist is a sliding-window DVR (the web player may then offer rewind). False otherwise, including when the mock plays an external HLS URL. 
+  @JsonKey(
+    
+    name: r'rewind',
+    required: true,
+    includeIfNull: false,
+  )
+
+
+  final bool rewind;
+
+
+
 
 
     @override
@@ -134,7 +149,8 @@ class PublicChannel {
       other.coverUrl == coverUrl &&
       other.status == status &&
       other.viewerCount == viewerCount &&
-      other.playbackUrl == playbackUrl;
+      other.playbackUrl == playbackUrl &&
+      other.rewind == rewind;
 
     @override
     int get hashCode =>
@@ -144,7 +160,8 @@ class PublicChannel {
         (coverUrl == null ? 0 : coverUrl.hashCode) +
         status.hashCode +
         viewerCount.hashCode +
-        (playbackUrl == null ? 0 : playbackUrl.hashCode);
+        (playbackUrl == null ? 0 : playbackUrl.hashCode) +
+        rewind.hashCode;
 
   factory PublicChannel.fromJson(Map<String, dynamic> json) => _$PublicChannelFromJson(json);
 

@@ -9,9 +9,11 @@ import 'package:api_client/src/auth/bearer_auth.dart';
 import 'package:api_client/src/auth/oauth.dart';
 import 'package:api_client/src/api/auth_api.dart';
 import 'package:api_client/src/api/channels_api.dart';
+import 'package:api_client/src/api/chat_api.dart';
 import 'package:api_client/src/api/creator_api.dart';
 import 'package:api_client/src/api/me_api.dart';
 import 'package:api_client/src/api/operator_api.dart';
+import 'package:api_client/src/api/replays_api.dart';
 
 class ApiClient {
   static const String basePath = r'/v1';
@@ -116,6 +118,12 @@ class ApiClient {
     return ChannelsApi(dio);
   }
 
+  /// Get ChatApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ChatApi getChatApi() {
+    return ChatApi(dio);
+  }
+
   /// Get CreatorApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   CreatorApi getCreatorApi() {
@@ -132,5 +140,11 @@ class ApiClient {
   /// by doing that all interceptors will not be executed
   OperatorApi getOperatorApi() {
     return OperatorApi(dio);
+  }
+
+  /// Get ReplaysApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ReplaysApi getReplaysApi() {
+    return ReplaysApi(dio);
   }
 }

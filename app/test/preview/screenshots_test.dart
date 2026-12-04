@@ -192,11 +192,13 @@ FakeChannelsRepository _repo() {
         startedAt: DateTime.utc(2026, 12, 3, 19),
         endedAt: DateTime.utc(2026, 12, 3, 20, 2, 3),
         state: BroadcastState.ended,
+        replay: null,
       ),
       Broadcast(
         startedAt: DateTime.utc(2026, 12, 1, 18, 30),
         endedAt: DateTime.utc(2026, 12, 1, 18, 35),
         state: BroadcastState.interrupted,
+        replay: null,
       ),
     ],
   );

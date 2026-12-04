@@ -9,7 +9,11 @@ info:
     Conventions:
     - Base path `/v1`, JSON bodies (except the cover upload).
     - Errors are RFC 9457 `application/problem+json` (see `Problem`); field errors are in `errors[]`.
-    - Lists return `{data, next_cursor}`. Iteration 1 returns one page capped at 50 and `next_cursor: null`.
+    - Lists return `{data, next_cursor}`. Unpaged lists return one page capped at 50 and `next_cursor: null`.
+      Paged lists (public replays, creator replays, banned users) return pages of 20 with an opaque
+      `next_cursor` (null on the last page); the next page is requested with `?cursor=`.
+    - Live chat is not part of this API: `POST /channels/{handle}/chat-token` returns the WebSocket URL and a
+      short-lived token for the chat service, whose contract is `chat-protocol.md` and `chat-protocol.schema.json`.
     - Sessions are opaque, server-side and revocable. Web uses the `sid` HttpOnly cookie
       (`session_transport: cookie`); the app uses `Authorization: Bearer` (`session_transport: token`).
     - URLs in responses (`cover_url`, `playback_url`) are paths relative to the API origin or absolute URLs.
@@ -29,6 +33,10 @@ tags:
     description: The signed-in user's own channel.
   - name: Operator
     description: Moderation, operator accounts only.
+  - name: Replays
+    description: Public replays of finished, recorded broadcasts (guests allowed).
+  - name: Chat
+    description: Access to the live chat service.
 security:
   - cookieAuth: []
   - bearerAuth: []
@@ -41,6 +49,7 @@ paths:
       description: |
         Creates an unverified account and sends the verification email. No session is created.
         The handle is lowercased before validation and must be unique (case-insensitive).
+        The handle `live` is reserved (`/channels/live` is the live list): it returns 409 `handle_taken`.
       security: []
       requestBody:
         required: true
@@ -240,6 +249,10 @@ paths:
       description: |
         Deletes the account and its channel. A live broadcast ends first.
         Afterwards the public channel returns 404.
+        Cascade: the channel's replays (and their chat messages), the messages of the channel's chat room,
+        the messages the user posted in other rooms (also removed from those rooms' chat replays) and the user's
+        ban entries are deleted. Open chat sockets receive `user_messages_deleted` for the user and the user's
+        own sockets are closed with `4003` (see `chat-protocol.md`).
       requestBody:
         required: true
         content:
@@ -269,6 +282,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicChannelList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /search/channels:
+    get:
+      tags: [Channels]
+      operationId: searchChannels
+      summary: Search channels
+      description: |
+        Case-insensitive substring match over the handle, the display name and the stored title
+        (the default title is not stored, so it never matches). `q` is trimmed first and must have
+        2 to 50 characters after the trim, otherwise 400 `validation_failed`.
+        Excludes `preparing` channels and disabled channels (disabled channel or suspended owner).
+        Order: `live` and `reconnecting` channels first by `viewer_count` descending (then `handle`),
+        then the other channels by `handle` ascending.
+        Returns at most 50 items in one page: `next_cursor` is always null.
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Search text, 2 to 50 characters after trimming.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching channels (at most 50).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicChannelList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /channels/{handle}:
@@ -314,6 +359,86 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+  /channels/{handle}/replays:
+    get:
+      tags: [Replays]
+      operationId: listChannelReplays
+      summary: List the replays of a channel
+      description: |
+        Only `ready` replays, newest first (`started_at` descending), 20 per page with a real `next_cursor`.
+        404 when the handle is unknown, the channel is `preparing`, the channel is disabled, the owner is
+        suspended or the account was deleted. 400 `validation_failed` for an invalid `cursor`.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Handle'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of replays.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplayList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /channels/{handle}/chat-token:
+    post:
+      tags: [Chat]
+      operationId: createChatToken
+      summary: Get a chat token and the chat WebSocket URL
+      description: |
+        The session is optional. A valid session gives a user token (a verified user can post, an
+        unverified user or an operator reads only); no session, or a revoked or unknown one, gives a guest
+        token (read only). It is never a 401. A suspended user has no session, so gets a guest token.
+        The token lives 5 minutes; the chat server closes the socket with `4001` at expiry and the client
+        requests a new token. The token is sent in the first `auth` frame, not in the URL.
+        `ws_url` is a path relative to the API origin (clients switch `http` to `ws`).
+        Offline channels get a token too (the room is closed). Protocol: `chat-protocol.md`.
+        404 when the handle is unknown, the channel is `preparing`, the channel is disabled, the owner is
+        suspended or the account was deleted.
+      security:
+        - {}
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Handle'
+      responses:
+        '200':
+          description: The chat token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /replays/{id}:
+    get:
+      tags: [Replays]
+      operationId: getReplay
+      summary: Get a replay
+      description: |
+        404 when the replay is unknown, deleted or not `ready`, or when its channel is disabled, its owner
+        is suspended or the account was deleted.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ReplayId'
+      responses:
+        '200':
+          description: The replay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Replay'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /me/channel:
     get:
       tags: [Creator]
@@ -321,6 +446,10 @@ paths:
       summary: Get my channel
       description: |
         Unverified users get 403 `email_not_verified`. Operators have no channel and get 404.
+        `save_replays` (default `true`) applies at the next broadcast start. Each item of `recent_broadcasts`
+        has `replay`: null when the broadcast was not recorded or is too short to have one (under 2 seconds),
+        else `{id, state}`. Clients link a row with `replay.state = ready` to the replay page and a row
+        with `processing` or `failed` to the creator Replays list.
       responses:
         '200':
           description: My channel.
@@ -341,6 +470,7 @@ paths:
       description: |
         Changing `quality_mode` sets `server_url_changed = true` and returns the new `server_url`.
         The flag is cleared when the next broadcast starts. `title` null or empty restores the default title.
+        `save_replays` turns recording on or off; it applies at the next broadcast start, not to a running one.
       requestBody:
         required: true
         content:
@@ -465,6 +595,137 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/NotLive'
+  /me/channel/replays:
+    get:
+      tags: [Creator]
+      operationId: listMyReplays
+      summary: List my replays
+      description: |
+        Every replay of the channel in all states (`processing`, `ready`, `failed`), newest first
+        (`started_at` descending), 20 per page with a real `next_cursor`.
+        Unverified users get 403 `email_not_verified`. Operators have no channel and get 404.
+        400 `validation_failed` for an invalid `cursor`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of replays.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplayList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/channel/replays/{id}:
+    delete:
+      tags: [Creator]
+      operationId: deleteMyReplay
+      summary: Delete a replay
+      description: |
+        Deletes the replay in any state, with its chat messages (its chat replay). The replay's media and
+        chat replay URLs then return 404. 404 when the replay does not exist or belongs to another channel.
+      parameters:
+        - $ref: '#/components/parameters/ReplayId'
+      responses:
+        '204':
+          description: Replay deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/channel/chat/bans:
+    get:
+      tags: [Creator]
+      operationId: listChatBans
+      summary: List the users banned from my chat room
+      description: |
+        Newest ban first (`banned_at` descending), 20 per page with a real `next_cursor`.
+        Unverified users get 403 `email_not_verified`. Operators have no channel and get 404.
+        400 `validation_failed` for an invalid `cursor`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of banned users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatBanList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/channel/chat/bans/{user_id}:
+    put:
+      tags: [Creator]
+      operationId: banChatUser
+      summary: Ban a user from my chat room
+      description: |
+        The user cannot post in the room until unbanned and can still read. It applies at once: the user's
+        open sockets receive `permissions` with `can_post: false` and reason `banned`. Idempotent.
+        An owner cannot ban themselves: 400 `validation_failed`. 404 when the user does not exist.
+      parameters:
+        - $ref: '#/components/parameters/BanUserId'
+      responses:
+        '204':
+          description: User banned.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Creator]
+      operationId: unbanChatUser
+      summary: Unban a user from my chat room
+      description: |
+        Applies at once: the user's open sockets receive the new `permissions`. Idempotent: 204 also when
+        the user was not banned. 404 when the user does not exist.
+      parameters:
+        - $ref: '#/components/parameters/BanUserId'
+      responses:
+        '204':
+          description: User unbanned.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/channel/chat/messages/{id}:
+    delete:
+      tags: [Creator]
+      operationId: deleteChatMessage
+      summary: Delete a message from my chat room
+      description: |
+        Removes the message from the room and from the chat replay of its broadcast; open sockets receive
+        `deleted`. 404 when the message does not exist or is not in the caller's room.
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      responses:
+        '204':
+          description: Message deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/EmailNotVerified'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/users:
     get:
       tags: [Operator]
@@ -604,6 +865,35 @@ components:
       description: User id.
       schema:
         type: string
+    ReplayId:
+      name: id
+      in: path
+      required: true
+      description: Replay id.
+      schema:
+        type: string
+    MessageId:
+      name: id
+      in: path
+      required: true
+      description: Chat message id.
+      schema:
+        type: string
+    BanUserId:
+      name: user_id
+      in: path
+      required: true
+      description: Id of the user to ban or unban.
+      schema:
+        type: string
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque `next_cursor` of the previous page; omit for the first page.
+      schema:
+        type: string
+        minLength: 1
   responses:
     ValidationError:
       description: |
@@ -897,7 +1187,7 @@ components:
       enum: [offline, live, reconnecting, disabled]
     PublicChannel:
       type: object
-      required: [handle, display_name, title, cover_url, status, viewer_count, playback_url]
+      required: [handle, display_name, title, cover_url, status, viewer_count, playback_url, rewind]
       additionalProperties: false
       properties:
         handle:
@@ -921,6 +1211,11 @@ components:
           type: string
           nullable: true
           description: HLS playlist URL; null when there is nothing to play.
+        rewind:
+          type: boolean
+          description: |
+            True while the current broadcast is recorded and the playlist is a sliding-window DVR (the web
+            player may then offer rewind). False otherwise, including when the mock plays an external HLS URL.
     PublicChannelList:
       type: object
       required: [data, next_cursor]
@@ -934,7 +1229,7 @@ components:
         next_cursor:
           type: string
           nullable: true
-          description: Always null in iteration 1.
+          description: Always null (one page, no paging).
     HeartbeatRequest:
       type: object
       required: [viewer_id]
@@ -959,7 +1254,7 @@ components:
       enum: [live, interrupted, ended]
     Broadcast:
       type: object
-      required: [started_at, ended_at, state]
+      required: [started_at, ended_at, state, replay]
       additionalProperties: false
       properties:
         started_at:
@@ -971,6 +1266,19 @@ components:
           nullable: true
         state:
           $ref: '#/components/schemas/BroadcastState'
+        replay:
+          type: object
+          nullable: true
+          description: |
+            The replay of this broadcast; null when it was not recorded, is still running or was too short.
+            Dashboard rows link `ready` to the replay page and `processing` or `failed` to the creator Replays list.
+          required: [id, state]
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+            state:
+              $ref: '#/components/schemas/ReplayState'
     CreatorChannel:
       type: object
       required:
@@ -978,6 +1286,7 @@ components:
         - title
         - cover_url
         - quality_mode
+        - save_replays
         - server_url
         - server_url_changed
         - current_broadcast_started_at
@@ -994,6 +1303,9 @@ components:
           nullable: true
         quality_mode:
           $ref: '#/components/schemas/QualityMode'
+        save_replays:
+          type: boolean
+          description: Record the next broadcasts as replays. Default `true`; a change applies at the next broadcast start.
         server_url:
           type: string
           nullable: true
@@ -1025,6 +1337,111 @@ components:
             title). The empty string exists because the generated Dart client cannot send an explicit null.
         quality_mode:
           $ref: '#/components/schemas/QualityMode'
+        save_replays:
+          type: boolean
+          description: Record the next broadcasts as replays; applies at the next broadcast start.
+    ReplayState:
+      type: string
+      description: |
+        `processing` right after the broadcast ended, `ready` when playable, `failed` when processing failed.
+      enum: [processing, ready, failed]
+    Replay:
+      type: object
+      required:
+        - id
+        - handle
+        - display_name
+        - title
+        - started_at
+        - duration_secs
+        - state
+        - playback_url
+        - chat_replay_url
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        handle:
+          type: string
+        display_name:
+          type: string
+        title:
+          type: string
+          nullable: true
+          description: |
+            The channel title at broadcast start (snapshot); null means the client renders the localized
+            default title. Cards use the channel's current cover (`PublicChannel.cover_url`) or the generated one.
+        started_at:
+          type: string
+          format: date-time
+          description: Start of the broadcast.
+        duration_secs:
+          type: integer
+          minimum: 0
+          description: Length of the VOD in seconds.
+        state:
+          $ref: '#/components/schemas/ReplayState'
+        playback_url:
+          type: string
+          nullable: true
+          description: VOD HLS playlist URL; null unless `state` is `ready`.
+        chat_replay_url:
+          type: string
+          nullable: true
+          description: |
+            Chat replay URL (`chat-protocol.md`, "Chat replay"); null unless `state` is `ready`.
+            A path relative to the API origin.
+    ReplayList:
+      type: object
+      required: [data, next_cursor]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Replay'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Cursor of the next page; null on the last page.
+    ChatToken:
+      type: object
+      required: [ws_url, token]
+      additionalProperties: false
+      properties:
+        ws_url:
+          type: string
+          description: Chat WebSocket path relative to the API origin (for example `/chat/ws`). Not under `/v1`.
+        token:
+          type: string
+          description: Opaque, valid 5 minutes. Sent in the first `auth` frame.
+    ChatBan:
+      type: object
+      required: [user_id, display_name, banned_at]
+      additionalProperties: false
+      properties:
+        user_id:
+          type: string
+        display_name:
+          type: string
+        banned_at:
+          type: string
+          format: date-time
+    ChatBanList:
+      type: object
+      required: [data, next_cursor]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ChatBan'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Cursor of the next page; null on the last page.
     StreamKey:
       type: object
       required: [stream_key]

@@ -99,7 +99,7 @@ class MeApi {
   }
 
   /// Delete the account
-  /// Deletes the account and its channel. A live broadcast ends first. Afterwards the public channel returns 404. 
+  /// Deletes the account and its channel. A live broadcast ends first. Afterwards the public channel returns 404. Cascade: the channel&#39;s replays (and their chat messages), the messages of the channel&#39;s chat room, the messages the user posted in other rooms (also removed from those rooms&#39; chat replays) and the user&#39;s ban entries are deleted. Open chat sockets receive &#x60;user_messages_deleted&#x60; for the user and the user&#39;s own sockets are closed with &#x60;4003&#x60; (see &#x60;chat-protocol.md&#x60;). 
   ///
   /// Parameters:
   /// * [deleteAccountRequest] 

@@ -15,6 +15,8 @@ abstract class _$CreatorChannelCWProxy {
 
   CreatorChannel qualityMode(QualityMode qualityMode);
 
+  CreatorChannel saveReplays(bool saveReplays);
+
   CreatorChannel serverUrl(String? serverUrl);
 
   CreatorChannel serverUrlChanged(bool serverUrlChanged);
@@ -34,6 +36,7 @@ abstract class _$CreatorChannelCWProxy {
     String? title,
     String? coverUrl,
     QualityMode qualityMode,
+    bool saveReplays,
     String? serverUrl,
     bool serverUrlChanged,
     DateTime? currentBroadcastStartedAt,
@@ -59,6 +62,10 @@ class _$CreatorChannelCWProxyImpl implements _$CreatorChannelCWProxy {
   @override
   CreatorChannel qualityMode(QualityMode qualityMode) =>
       this(qualityMode: qualityMode);
+
+  @override
+  CreatorChannel saveReplays(bool saveReplays) =>
+      this(saveReplays: saveReplays);
 
   @override
   CreatorChannel serverUrl(String? serverUrl) => this(serverUrl: serverUrl);
@@ -88,6 +95,7 @@ class _$CreatorChannelCWProxyImpl implements _$CreatorChannelCWProxy {
     Object? title = const $CopyWithPlaceholder(),
     Object? coverUrl = const $CopyWithPlaceholder(),
     Object? qualityMode = const $CopyWithPlaceholder(),
+    Object? saveReplays = const $CopyWithPlaceholder(),
     Object? serverUrl = const $CopyWithPlaceholder(),
     Object? serverUrlChanged = const $CopyWithPlaceholder(),
     Object? currentBroadcastStartedAt = const $CopyWithPlaceholder(),
@@ -110,6 +118,10 @@ class _$CreatorChannelCWProxyImpl implements _$CreatorChannelCWProxy {
           ? _value.qualityMode
           // ignore: cast_nullable_to_non_nullable
           : qualityMode as QualityMode,
+      saveReplays: saveReplays == const $CopyWithPlaceholder()
+          ? _value.saveReplays
+          // ignore: cast_nullable_to_non_nullable
+          : saveReplays as bool,
       serverUrl: serverUrl == const $CopyWithPlaceholder()
           ? _value.serverUrl
           // ignore: cast_nullable_to_non_nullable
@@ -153,6 +165,7 @@ CreatorChannel _$CreatorChannelFromJson(Map<String, dynamic> json) =>
             'title',
             'cover_url',
             'quality_mode',
+            'save_replays',
             'server_url',
             'server_url_changed',
             'current_broadcast_started_at',
@@ -170,6 +183,7 @@ CreatorChannel _$CreatorChannelFromJson(Map<String, dynamic> json) =>
             'quality_mode',
             (v) => $enumDecode(_$QualityModeEnumMap, v),
           ),
+          saveReplays: $checkedConvert('save_replays', (v) => v as bool),
           serverUrl: $checkedConvert('server_url', (v) => v as String?),
           serverUrlChanged: $checkedConvert(
             'server_url_changed',
@@ -191,6 +205,7 @@ CreatorChannel _$CreatorChannelFromJson(Map<String, dynamic> json) =>
       fieldKeyMap: const {
         'coverUrl': 'cover_url',
         'qualityMode': 'quality_mode',
+        'saveReplays': 'save_replays',
         'serverUrl': 'server_url',
         'serverUrlChanged': 'server_url_changed',
         'currentBroadcastStartedAt': 'current_broadcast_started_at',
@@ -204,6 +219,7 @@ Map<String, dynamic> _$CreatorChannelToJson(CreatorChannel instance) =>
       'title': instance.title,
       'cover_url': instance.coverUrl,
       'quality_mode': _$QualityModeEnumMap[instance.qualityMode]!,
+      'save_replays': instance.saveReplays,
       'server_url': instance.serverUrl,
       'server_url_changed': instance.serverUrlChanged,
       'current_broadcast_started_at': instance.currentBroadcastStartedAt

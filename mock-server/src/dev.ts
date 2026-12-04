@@ -39,6 +39,27 @@ export function registerDev(app: FastifyInstance, domain: Domain): void {
     },
   );
 
+  app.get('/dev/replays', () =>
+    [...domain.channels.values()]
+      .flatMap((ch) => domain.replaysOfChannel(ch))
+      .sort((a, b) => b.startedAt - a.startedAt || (a.id < b.id ? -1 : 1))
+      .map((r) => ({ id: r.id, handle: r.handle, state: r.state })),
+  );
+
+  app.post<{ Params: { id: string }; Body: { state?: unknown } }>(
+    '/dev/replays/:id/state',
+    (req) => {
+      const r = domain.replay(req.params.id);
+      if (!r) throw notFound('Replay');
+      const state = (req.body as { state?: unknown } | undefined)?.state;
+      if (state !== 'ready' && state !== 'failed') {
+        throw new ApiError(400, 'validation_failed', 'state must be ready or failed.');
+      }
+      domain.setReplayState(r, state);
+      return { id: r.id, handle: r.handle, state: r.state };
+    },
+  );
+
   app.post('/dev/clock', (req) => {
     const secs = (req.body as { advance_secs?: unknown } | undefined)?.advance_secs;
     if (typeof secs !== 'number' || !Number.isFinite(secs) || secs < 0) {

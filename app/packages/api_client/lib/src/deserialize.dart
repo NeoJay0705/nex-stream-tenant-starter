@@ -1,7 +1,11 @@
 import 'package:api_client/src/model/admin_user.dart';
 import 'package:api_client/src/model/admin_user_list.dart';
 import 'package:api_client/src/model/broadcast.dart';
+import 'package:api_client/src/model/broadcast_replay.dart';
 import 'package:api_client/src/model/change_password_request.dart';
+import 'package:api_client/src/model/chat_ban.dart';
+import 'package:api_client/src/model/chat_ban_list.dart';
+import 'package:api_client/src/model/chat_token.dart';
 import 'package:api_client/src/model/creator_channel.dart';
 import 'package:api_client/src/model/delete_account_request.dart';
 import 'package:api_client/src/model/field_error.dart';
@@ -14,6 +18,8 @@ import 'package:api_client/src/model/password_reset_request.dart';
 import 'package:api_client/src/model/problem.dart';
 import 'package:api_client/src/model/public_channel.dart';
 import 'package:api_client/src/model/public_channel_list.dart';
+import 'package:api_client/src/model/replay.dart';
+import 'package:api_client/src/model/replay_list.dart';
 import 'package:api_client/src/model/signup_request.dart';
 import 'package:api_client/src/model/stream_key.dart';
 import 'package:api_client/src/model/token_request.dart';
@@ -44,11 +50,19 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return AdminUserList.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'Broadcast':
           return Broadcast.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'BroadcastReplay':
+          return BroadcastReplay.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'BroadcastState':
           
           
         case 'ChangePasswordRequest':
           return ChangePasswordRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ChatBan':
+          return ChatBan.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ChatBanList':
+          return ChatBanList.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ChatToken':
+          return ChatToken.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'CreatorChannel':
           return CreatorChannel.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'CreatorChannelStatus':
@@ -80,6 +94,13 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           
           
         case 'QualityMode':
+          
+          
+        case 'Replay':
+          return Replay.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ReplayList':
+          return ReplayList.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ReplayState':
           
           
         case 'Role':

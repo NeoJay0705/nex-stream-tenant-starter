@@ -24,6 +24,8 @@ class UpdateChannelRequest {
      this.title,
 
      this.qualityMode,
+
+     this.saveReplays,
   });
 
       /// New title. `null` or an empty string clears it (stored as null, so clients render the default title). The empty string exists because the generated Dart client cannot send an explicit null. 
@@ -51,17 +53,32 @@ class UpdateChannelRequest {
 
 
 
+      /// Record the next broadcasts as replays; applies at the next broadcast start.
+  @JsonKey(
+    
+    name: r'save_replays',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final bool? saveReplays;
+
+
+
 
 
     @override
     bool operator ==(Object other) => identical(this, other) || other is UpdateChannelRequest &&
       other.title == title &&
-      other.qualityMode == qualityMode;
+      other.qualityMode == qualityMode &&
+      other.saveReplays == saveReplays;
 
     @override
     int get hashCode =>
         (title == null ? 0 : title.hashCode) +
-        qualityMode.hashCode;
+        qualityMode.hashCode +
+        saveReplays.hashCode;
 
   factory UpdateChannelRequest.fromJson(Map<String, dynamic> json) => _$UpdateChannelRequestFromJson(json);
 

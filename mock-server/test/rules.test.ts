@@ -725,7 +725,12 @@ describe('A2: viewers and heartbeats (D9)', () => {
     for (const c of data) {
       expect(c.viewer_count).toBeGreaterThanOrEqual(5);
       expect(c.viewer_count).toBeLessThanOrEqual(2000);
-      expect(c.playback_url).toBe('/media/hls/live.m3u8');
+      // Recorded broadcasts play the DVR playlist; lofi_luna has save_replays off.
+      expect(c.playback_url).toBe(
+        c.handle === 'lofi_luna'
+          ? '/media/hls/live/lofi_luna.m3u8'
+          : `/media/hls/dvr/${c.handle}.m3u8`,
+      );
     }
     expect(res.body.next_cursor).toBeNull();
     const offline = await s.call('GET', `${V1}/channels/trail_ben`);

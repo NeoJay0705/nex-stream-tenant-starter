@@ -11,13 +11,19 @@ abstract class _$UpdateChannelRequestCWProxy {
 
   UpdateChannelRequest qualityMode(QualityMode? qualityMode);
 
+  UpdateChannelRequest saveReplays(bool? saveReplays);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `UpdateChannelRequest(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
   /// ```dart
   /// UpdateChannelRequest(...).copyWith(id: 12, name: "My name")
   /// ````
-  UpdateChannelRequest call({String? title, QualityMode? qualityMode});
+  UpdateChannelRequest call({
+    String? title,
+    QualityMode? qualityMode,
+    bool? saveReplays,
+  });
 }
 
 /// Proxy class for `copyWith` functionality. This is a callable class and can be used as follows: `instanceOfUpdateChannelRequest.copyWith(...)`. Additionally contains functions for specific fields e.g. `instanceOfUpdateChannelRequest.copyWith.fieldName(...)`
@@ -35,6 +41,10 @@ class _$UpdateChannelRequestCWProxyImpl
       this(qualityMode: qualityMode);
 
   @override
+  UpdateChannelRequest saveReplays(bool? saveReplays) =>
+      this(saveReplays: saveReplays);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `UpdateChannelRequest(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -44,6 +54,7 @@ class _$UpdateChannelRequestCWProxyImpl
   UpdateChannelRequest call({
     Object? title = const $CopyWithPlaceholder(),
     Object? qualityMode = const $CopyWithPlaceholder(),
+    Object? saveReplays = const $CopyWithPlaceholder(),
   }) {
     return UpdateChannelRequest(
       title: title == const $CopyWithPlaceholder()
@@ -54,6 +65,10 @@ class _$UpdateChannelRequestCWProxyImpl
           ? _value.qualityMode
           // ignore: cast_nullable_to_non_nullable
           : qualityMode as QualityMode?,
+      saveReplays: saveReplays == const $CopyWithPlaceholder()
+          ? _value.saveReplays
+          // ignore: cast_nullable_to_non_nullable
+          : saveReplays as bool?,
     );
   }
 }
@@ -71,22 +86,32 @@ extension $UpdateChannelRequestCopyWith on UpdateChannelRequest {
 
 UpdateChannelRequest _$UpdateChannelRequestFromJson(
   Map<String, dynamic> json,
-) => $checkedCreate('UpdateChannelRequest', json, ($checkedConvert) {
-  final val = UpdateChannelRequest(
-    title: $checkedConvert('title', (v) => v as String?),
-    qualityMode: $checkedConvert(
-      'quality_mode',
-      (v) => $enumDecodeNullable(_$QualityModeEnumMap, v),
-    ),
-  );
-  return val;
-}, fieldKeyMap: const {'qualityMode': 'quality_mode'});
+) => $checkedCreate(
+  'UpdateChannelRequest',
+  json,
+  ($checkedConvert) {
+    final val = UpdateChannelRequest(
+      title: $checkedConvert('title', (v) => v as String?),
+      qualityMode: $checkedConvert(
+        'quality_mode',
+        (v) => $enumDecodeNullable(_$QualityModeEnumMap, v),
+      ),
+      saveReplays: $checkedConvert('save_replays', (v) => v as bool?),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'qualityMode': 'quality_mode',
+    'saveReplays': 'save_replays',
+  },
+);
 
 Map<String, dynamic> _$UpdateChannelRequestToJson(
   UpdateChannelRequest instance,
 ) => <String, dynamic>{
   'title': ?instance.title,
   'quality_mode': ?_$QualityModeEnumMap[instance.qualityMode],
+  'save_replays': ?instance.saveReplays,
 };
 
 const _$QualityModeEnumMap = {

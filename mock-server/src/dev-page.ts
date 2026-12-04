@@ -28,6 +28,8 @@ export const DEV_PAGE = `<!doctype html>
 </p>
 <h2>Channels</h2>
 <table><thead><tr><th>Handle</th><th>Status</th><th>Viewers</th><th>Set state</th></tr></thead><tbody id="channels"></tbody></table>
+<h2>Replays</h2>
+<table><thead><tr><th>Id</th><th>Handle</th><th>State</th><th>Set state</th></tr></thead><tbody id="replays"></tbody></table>
 <h2>Mailbox</h2>
 <table><thead><tr><th>Sent</th><th>To</th><th>Kind</th><th>Link</th></tr></thead><tbody id="mailbox"></tbody></table>
 <script>
@@ -59,6 +61,21 @@ async function refresh() {
       td.appendChild(b);
     }
     tbody.appendChild(tr);
+  }
+  const replays = await (await fetch('/dev/replays')).json();
+  const rbody = document.getElementById('replays');
+  rbody.replaceChildren();
+  for (const r of replays) {
+    const tr = document.createElement('tr');
+    cell(tr, r.id); cell(tr, '@' + r.handle); cell(tr, r.state);
+    const td = cell(tr, '');
+    for (const state of ['ready', 'failed']) {
+      const b = document.createElement('button');
+      b.textContent = state;
+      b.onclick = () => call('/dev/replays/' + encodeURIComponent(r.id) + '/state', { state });
+      td.appendChild(b);
+    }
+    rbody.appendChild(tr);
   }
   const mails = await (await fetch('/dev/mailbox')).json();
   const mbody = document.getElementById('mailbox');

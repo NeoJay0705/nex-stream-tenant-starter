@@ -26,7 +26,7 @@ Future<TestEnv> _pump(
 }
 
 Broadcast _broadcast(DateTime start, {DateTime? end, BroadcastState state = BroadcastState.ended}) =>
-    Broadcast(startedAt: start, endedAt: end, state: state);
+    Broadcast(startedAt: start, endedAt: end, state: state, replay: null);
 
 void main() {
   group('creator dashboard', () {

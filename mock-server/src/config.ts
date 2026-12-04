@@ -8,7 +8,7 @@ export interface Config {
   cookieSecure: boolean;
   failChannelCreate: boolean;
   drift: boolean;
-  /** Overrides the demo playback URL when set. */
+  /** Overrides the live `playback_url` when set (and turns `rewind` off). */
   hlsUrl: string | null;
   /** Delay (real time) between email verification and channel creation. */
   channelCreateDelayMs: number;
@@ -16,8 +16,6 @@ export interface Config {
   openapiPath: string;
   hlsDir: string;
 }
-
-export const DEFAULT_HLS_URL = '/media/hls/live.m3u8';
 
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
   const port = Number(env.PORT ?? 4010);

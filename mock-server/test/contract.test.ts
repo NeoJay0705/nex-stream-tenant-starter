@@ -76,7 +76,7 @@ describe('A1: every contract operation with response validation', () => {
     step(
       await s.call('PATCH', '/v1/me/channel', {
         cookie,
-        body: { title: 'My show', quality_mode: 'abr' },
+        body: { title: 'My show', quality_mode: 'abr', save_replays: true },
       }),
       200,
     );
@@ -96,7 +96,60 @@ describe('A1: every contract operation with response validation', () => {
     step(channel, 200);
     expect(channel.body).toMatchObject({ status: 'live', viewer_count: 1, title: 'My show' });
     step(await s.call('GET', '/v1/channels/live'), 200);
+    expect(channel.body).toMatchObject({
+      rewind: true,
+      playback_url: '/media/hls/dvr/walker.m3u8',
+    });
+
+    // Search and chat token (optional session: guest and user)
+    const search = await s.call('GET', '/v1/search/channels?q=%20WALK%20');
+    step(search, 200);
+    expect(search.body.data.map((c: { handle: string }) => c.handle)).toEqual(['walker']);
+    expect(search.body.next_cursor).toBeNull();
+    const guest = await s.call('POST', '/v1/channels/walker/chat-token');
+    step(guest, 200);
+    expect(guest.body.ws_url).toBe('/chat/ws');
+    const userToken = await s.call('POST', '/v1/channels/walker/chat-token', { cookie });
+    step(userToken, 200);
+    expect(s.domain.chatTokens.get(guest.body.token)).toMatchObject({ userId: null });
+    expect(s.domain.chatTokens.get(userToken.body.token)).toMatchObject({ role: 'streamer' });
+
+    // Moderation: delete a message, ban, list, unban
+    const room = s.domain.channels.get('walker');
+    if (!room) throw new Error('walker channel missing');
+    const posted = s.domain.postMessage(
+      room,
+      { userId: room.userId, displayName: 'Walker W', role: 'streamer' },
+      'hello',
+    );
+    step(await s.call('DELETE', `/v1/me/channel/chat/messages/${posted?.id}`, { cookie }), 204);
+    const viewerId = s.domain.userByHandle('streamer')?.id ?? '';
+    step(await s.call('PUT', `/v1/me/channel/chat/bans/${viewerId}`, { cookie }), 204);
+    const bans = await s.call('GET', '/v1/me/channel/chat/bans', { cookie });
+    step(bans, 200);
+    expect(bans.body.data).toEqual([
+      { user_id: viewerId, display_name: 'Demo Streamer', banned_at: expect.any(String) },
+    ]);
+    step(await s.call('DELETE', `/v1/me/channel/chat/bans/${viewerId}`, { cookie }), 204);
+
+    // End a recorded broadcast of 10 s: a replay is created, processing, then ready
+    await s.advance(10);
     step(await s.call('POST', '/v1/me/channel/end-broadcast', { cookie }), 200);
+    const mineReplays = await s.call('GET', '/v1/me/channel/replays', { cookie });
+    step(mineReplays, 200);
+    expect(mineReplays.body.data).toHaveLength(1);
+    expect(mineReplays.body.data[0]).toMatchObject({ state: 'processing', playback_url: null });
+    const replayId = mineReplays.body.data[0].id as string;
+    step(await s.call('GET', `/v1/replays/${replayId}`), 404);
+    await s.advance(6);
+    const replay = await s.call('GET', `/v1/replays/${replayId}`);
+    step(replay, 200);
+    expect(replay.body).toMatchObject({ state: 'ready', handle: 'walker', title: 'My show' });
+    const pub = await s.call('GET', '/v1/channels/walker/replays');
+    step(pub, 200);
+    expect(pub.body).toMatchObject({ next_cursor: null });
+    expect(pub.body.data).toHaveLength(1);
+    step(await s.call('DELETE', `/v1/me/channel/replays/${replayId}`, { cookie }), 204);
 
     // Password flows and logout
     step(

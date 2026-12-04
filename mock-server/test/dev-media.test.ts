@@ -48,7 +48,7 @@ describe('dev routes (D10)', () => {
     const startedAt = ch.recent_broadcasts[0].started_at;
     expect(ch.current_broadcast_started_at).toBe(startedAt);
     expect((await s.call('GET', '/v1/channels/streamer')).body.playback_url).toBe(
-      '/media/hls/live.m3u8',
+      '/media/hls/dvr/streamer.m3u8',
     );
 
     await s.setState('streamer', 'reconnecting');
@@ -57,7 +57,7 @@ describe('dev routes (D10)', () => {
     expect(ch.recent_broadcasts[0]).toMatchObject({ state: 'interrupted', ended_at: null });
     expect((await s.call('GET', '/v1/channels/streamer')).body).toMatchObject({
       status: 'reconnecting',
-      playback_url: '/media/hls/live.m3u8',
+      playback_url: '/media/hls/dvr/streamer.m3u8',
     });
     // reconnecting stays in the live list (the session is still open)
     const list = await s.call('GET', '/v1/channels/live');
@@ -126,7 +126,7 @@ describe('dev routes (D10)', () => {
   });
 });
 
-describe('HLS playback (D11)', () => {
+describe('HLS playback (D11, E6)', () => {
   const dirs: string[] = [];
   afterEach(() => {
     vi.useRealTimers();
@@ -142,59 +142,132 @@ describe('HLS playback (D11)', () => {
     return dir;
   }
 
-  it('serves a sliding live playlist without ENDLIST, with a discontinuity on each wrap', async () => {
+  const get = (
+    s: {
+      app: {
+        inject: (
+          o: object,
+        ) => Promise<{ statusCode: number; body: string; headers: Record<string, unknown> }>;
+      };
+    },
+    url: string,
+  ) => s.app.inject({ method: 'GET', url });
+  const uris = (text: string) => text.split('\n').filter((l) => l.endsWith('.ts'));
+  const extinfSum = (text: string) =>
+    [...text.matchAll(/#EXTINF:([\d.]+),/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+  const seqOf = (text: string) => Number(/#EXT-X-MEDIA-SEQUENCE:(\d+)/.exec(text)?.[1]);
+
+  it('live: 6 segments of the mock-clock timeline, file k mod N, discontinuity on each wrap', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2030-01-01T00:00:00Z') });
     const s = await makeServer({ config: { hlsDir: fakeSegments(3) } });
+    const url = '/media/hls/live/lofi_luna.m3u8';
 
-    const playlist = async () => {
-      const res = await s.app.inject({ method: 'GET', url: '/media/hls/live.m3u8' });
-      expect(res.statusCode).toBe(200);
-      expect(res.headers['content-type']).toBe('application/vnd.apple.mpegurl');
-      expect(res.headers['cache-control']).toBe('no-store');
-      return res.body;
-    };
-
-    const at0 = await playlist();
-    expect(at0).toContain('#EXT-X-MEDIA-SEQUENCE:0');
-    expect(at0).not.toContain('#EXT-X-ENDLIST');
-    expect(at0).not.toContain('#EXT-X-PLAYLIST-TYPE');
-    expect(at0.match(/#EXTINF/g)).toHaveLength(6);
-    expect(at0.match(/#EXT-X-DISCONTINUITY\n/g)).toHaveLength(1); // wrap at k=3
+    const res = await get(s, url);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('application/vnd.apple.mpegurl');
+    expect(res.headers['cache-control']).toBe('no-store');
+    const k0 = Math.floor(Date.parse('2030-01-01T00:00:00Z') / 2000);
+    expect(seqOf(res.body)).toBe(k0 - 5);
+    expect(res.body).not.toContain('#EXT-X-ENDLIST');
+    expect(res.body).not.toContain('#EXT-X-PLAYLIST-TYPE');
+    expect(res.body.match(/#EXTINF/g)).toHaveLength(6);
+    expect(uris(res.body)).toEqual(
+      Array.from({ length: 6 }, (_, i) => `../seg_00${(k0 - 5 + i) % 3}.ts`),
+    );
+    // 6 consecutive segments over 3 files wrap exactly twice or once (never at k = 0)
+    const wraps = [...Array(6).keys()].filter((i) => (k0 - 5 + i) % 3 === 0).length;
+    expect(res.body.match(/#EXT-X-DISCONTINUITY\n/g)?.length ?? 0).toBe(wraps);
 
     vi.setSystemTime(new Date('2030-01-01T00:00:10Z')); // 5 segments later
-    const at10 = await playlist();
-    expect(at10).toContain('#EXT-X-MEDIA-SEQUENCE:5');
-    expect(at10).toContain('#EXT-X-DISCONTINUITY-SEQUENCE:1');
-    const uris = at10.split('\n').filter((l) => l.endsWith('.ts'));
-    expect(uris).toEqual([
-      'seg_002.ts',
-      'seg_000.ts',
-      'seg_001.ts',
-      'seg_002.ts',
-      'seg_000.ts',
-      'seg_001.ts',
-    ]);
-    // discontinuities before seg_000 at k=6 and k=9
-    expect(at10.match(/#EXT-X-DISCONTINUITY\n/g)).toHaveLength(2);
-    expect(at10.indexOf('#EXT-X-DISCONTINUITY\n')).toBeLessThan(at10.indexOf('seg_000.ts'));
+    const later = await get(s, url);
+    expect(seqOf(later.body)).toBe(k0);
+    const discSeq = Number(/#EXT-X-DISCONTINUITY-SEQUENCE:(\d+)/.exec(later.body)?.[1]);
+    expect(discSeq).toBe(Math.floor((k0 - 1) / 3));
 
-    const seg = await s.app.inject({ method: 'GET', url: '/media/hls/seg_001.ts' });
+    // unknown handle and old shared route
+    expect((await get(s, '/media/hls/live/nobody.m3u8')).statusCode).toBe(404);
+    expect((await get(s, '/media/hls/live.m3u8')).statusCode).toBe(404);
+
+    const seg = await get(s, '/media/hls/seg_001.ts');
     expect(seg.statusCode).toBe(200);
     expect(seg.headers['content-type']).toBe('video/mp2t');
     expect(seg.body).toBe('segment-1');
-    expect((await s.app.inject({ method: 'GET', url: '/media/hls/seg_999.ts' })).statusCode).toBe(
-      404,
+    expect((await get(s, '/media/hls/seg_999.ts')).statusCode).toBe(404);
+    expect((await get(s, '/media/hls/..%2Fsecret')).statusCode).toBe(404);
+    await s.app.close();
+  });
+
+  it('media routes ignore the disabled flag; DVR is only for a recorded open broadcast', async () => {
+    const s = await makeServer({ config: { hlsDir: fakeSegments(20) } });
+    const op = await s.login('operator@example.com', DEMO_PASSWORD);
+    expect((await get(s, '/media/hls/dvr/aurora.m3u8')).statusCode).toBe(200);
+    expect((await get(s, '/media/hls/dvr/lofi_luna.m3u8')).statusCode).toBe(404); // not recorded
+    expect((await get(s, '/media/hls/dvr/trail_ben.m3u8')).statusCode).toBe(404); // offline
+    await s.call('POST', '/v1/admin/channels/aurora/disable', { token: op });
+    expect((await get(s, '/media/hls/live/aurora.m3u8')).statusCode).toBe(200);
+    const replay = [...s.domain.replays.values()].find((r) => r.handle === 'aurora');
+    expect((await get(s, `/media/hls/replays/${replay?.id}.m3u8`)).statusCode).toBe(200);
+    expect((await get(s, '/media/hls/replays/unknown.m3u8')).statusCode).toBe(404);
+    await s.app.close();
+  });
+
+  it('DVR starts at the broadcast start segment when shorter than 30 min, at now-30min when longer', async () => {
+    const s = await makeServer({ config: { hlsDir: fakeSegments(20) } });
+    expect((await s.setState('streamer', 'live')).status).toBe(200);
+    const url = '/media/hls/dvr/streamer.m3u8';
+    const startSeg = Math.floor(
+      s.domain.openBroadcast(s.domain.channels.get('streamer')!)!.startedAt / 2000,
     );
-    expect((await s.app.inject({ method: 'GET', url: '/media/hls/..%2Fsecret' })).statusCode).toBe(
-      404,
+
+    // Right after the start: at least 6 segments, no ENDLIST.
+    let res = await get(s, url);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.match(/#EXTINF/g)!.length).toBeGreaterThanOrEqual(6);
+    expect(res.body).not.toContain('#EXT-X-ENDLIST');
+    expect(res.body).not.toContain('#EXT-X-PLAYLIST-TYPE');
+    expect(seqOf(res.body)).toBeLessThanOrEqual(startSeg);
+
+    // 10 min later: from the broadcast start segment.
+    await s.advance(600);
+    res = await get(s, url);
+    expect(seqOf(res.body)).toBe(startSeg);
+    const nowSeg = Math.floor(s.domain.now / 2000);
+    expect(res.body.match(/#EXTINF/g)).toHaveLength(nowSeg - startSeg + 1);
+
+    // 40 min after the start: the 30 min bound.
+    await s.advance(1800);
+    res = await get(s, url);
+    const bound = Math.floor((s.domain.now - 30 * 60_000) / 2000);
+    expect(seqOf(res.body)).toBe(bound);
+    expect(res.body).not.toContain('#EXT-X-ENDLIST');
+    expect(uris(res.body)).toHaveLength(Math.floor(s.domain.now / 2000) - bound + 1);
+    await s.app.close();
+  });
+
+  it('replay VOD: PLAYLIST-TYPE VOD, ENDLIST, sum of EXTINF = duration_secs', async () => {
+    const s = await makeServer({ config: { hlsDir: fakeSegments(20) } });
+    const list = await s.call('GET', '/v1/channels/aurora/replays');
+    expect(list.status).toBe(200);
+    const replay = list.body.data[0];
+    expect(replay.playback_url).toMatch(/^\/media\/hls\/replays\/.+\.m3u8$/);
+    const res = await get(s, replay.playback_url);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain('#EXT-X-PLAYLIST-TYPE:VOD');
+    expect(res.body.trimEnd().endsWith('#EXT-X-ENDLIST')).toBe(true);
+    expect(seqOf(res.body)).toBe(0);
+    expect(extinfSum(res.body)).toBeCloseTo(replay.duration_secs, 3);
+    expect(uris(res.body)).toHaveLength(replay.duration_secs / 2);
+    // file k mod 20 with a discontinuity at every wrap
+    expect(uris(res.body)[21]).toBe('../seg_001.ts');
+    expect(res.body.match(/#EXT-X-DISCONTINUITY\n/g)).toHaveLength(
+      Math.floor((replay.duration_secs / 2 - 1) / 20),
     );
     await s.app.close();
   });
 
   it('answers 503 when no segments were generated', async () => {
     const s = await makeServer({ config: { hlsDir: fakeSegments(0) } });
-    const res = await s.app.inject({ method: 'GET', url: '/media/hls/live.m3u8' });
-    expect(res.statusCode).toBe(503);
+    expect((await get(s, '/media/hls/live/aurora.m3u8')).statusCode).toBe(503);
     await s.app.close();
   });
 });

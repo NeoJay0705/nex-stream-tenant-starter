@@ -162,6 +162,83 @@ _responseData = rawData == null ? null : deserialize<PublicChannelList, PublicCh
     );
   }
 
+  /// Search channels
+  /// Case-insensitive substring match over the handle, the display name and the stored title (the default title is not stored, so it never matches). &#x60;q&#x60; is trimmed first and must have 2 to 50 characters after the trim, otherwise 400 &#x60;validation_failed&#x60;. Excludes &#x60;preparing&#x60; channels and disabled channels (disabled channel or suspended owner). Order: &#x60;live&#x60; and &#x60;reconnecting&#x60; channels first by &#x60;viewer_count&#x60; descending (then &#x60;handle&#x60;), then the other channels by &#x60;handle&#x60; ascending. Returns at most 50 items in one page: &#x60;next_cursor&#x60; is always null. 
+  ///
+  /// Parameters:
+  /// * [q] - Search text, 2 to 50 characters after trimming.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [PublicChannelList] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<PublicChannelList>> searchChannels({ 
+    required String q,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/search/channels';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'q': q,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    PublicChannelList? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<PublicChannelList, PublicChannelList>(rawData, 'PublicChannelList', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PublicChannelList>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Report a playing viewer
   /// Sent by a playing player on the channel page at play start and every 15 seconds. The viewer count is the number of distinct &#x60;viewer_id&#x60; values in the last 35 seconds. 
   ///

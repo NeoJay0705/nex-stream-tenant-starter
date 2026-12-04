@@ -22,6 +22,7 @@ PublicChannel publicChannel({
   coverUrl: coverUrl,
   status: status,
   viewerCount: viewers,
+  rewind: false,
   playbackUrl: status == PublicChannelStatus.live || status == PublicChannelStatus.reconnecting ? playbackUrl : null,
 );
 
@@ -39,6 +40,7 @@ CreatorChannel creatorChannel({
   title: title,
   coverUrl: coverUrl,
   qualityMode: quality,
+  saveReplays: true,
   serverUrl: status == CreatorChannelStatus.preparing ? null : serverUrl,
   serverUrlChanged: urlChanged,
   currentBroadcastStartedAt: startedAt,

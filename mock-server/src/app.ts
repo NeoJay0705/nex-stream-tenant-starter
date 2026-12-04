@@ -163,10 +163,10 @@ export async function buildApp(options: BuildOptions = {}): Promise<MockServer> 
       handler: async (req, reply) => {
         let user: User | null = null;
         let token: string | null = null;
-        if (op.secured) {
+        if (op.secured || op.optionalAuth) {
           const session = authenticate(req);
-          if (!session) throw unauthenticated();
-          ({ user, token } = session);
+          if (!session && op.secured) throw unauthenticated();
+          if (session) ({ user, token } = session);
         }
         let channel = null;
         if (user && op.path.startsWith('/admin') && user.role !== 'operator') {
@@ -211,7 +211,7 @@ export async function buildApp(options: BuildOptions = {}): Promise<MockServer> 
       .header('x-content-type-options', 'nosniff')
       .send(cover.data);
   });
-  registerHls(app, config.hlsDir);
+  registerHls(app, config.hlsDir, domain);
   registerDev(app, domain);
 
   app.addHook('onReady', () => {

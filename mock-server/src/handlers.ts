@@ -30,6 +30,37 @@ export type Handler = (ctx: Ctx) => Result | Promise<Result>;
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
+/** Handles that cannot be registered: `/channels/live` is the live list (design U1). */
+const RESERVED_HANDLES = new Set(['live']);
+const PAGE_SIZE = 20;
+const SEARCH_MIN = 2;
+const SEARCH_MAX = 50;
+
+/**
+ * Keyset page over `items`, newest first. The cursor is the opaque `(time, id)` of the last item of
+ * the previous page, so deletions between requests do not shift pages.
+ */
+function pageOf<T>(
+  items: T[],
+  key: (item: T) => [number, string],
+  cursor: unknown,
+): { page: T[]; next: string | null } {
+  const order = (a: [number, string], b: [number, string]) =>
+    b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0);
+  const sorted = [...items].sort((a, b) => order(key(a), key(b)));
+  let rest = sorted;
+  if (typeof cursor === 'string') {
+    const m = /^(\d+):(.+)$/.exec(Buffer.from(cursor, 'base64url').toString('utf8'));
+    if (!m) throw validationFailed([{ field: 'cursor', message: 'is not a valid cursor' }]);
+    const at: [number, string] = [Number(m[1]), m[2] as string];
+    rest = sorted.filter((item) => order(key(item), at) > 0);
+  }
+  const page = rest.slice(0, PAGE_SIZE);
+  const last = page.at(-1);
+  if (rest.length <= PAGE_SIZE || !last) return { page, next: null };
+  const [t, id] = key(last);
+  return { page, next: Buffer.from(`${t}:${id}`, 'utf8').toString('base64url') };
+}
 
 const ok = (body: unknown): Result => ({ status: 200, body });
 const noContent: Result = { status: 204 };
@@ -79,7 +110,7 @@ export const handlers = {
     if (!HANDLE_RE.test(handle)) {
       throw validationFailed([{ field: 'handle', message: 'must match ^[a-z0-9_]{3,20}$' }]);
     }
-    if (domain.userByHandle(handle)) {
+    if (RESERVED_HANDLES.has(handle) || domain.userByHandle(handle)) {
       throw new ApiError(409, 'handle_taken', 'This handle is already used.');
     }
     const email = String(body.email).trim().toLowerCase();
@@ -187,6 +218,41 @@ export const handlers = {
   getChannel: ({ domain, params }) =>
     ok(domain.publicView(domain.publicChannel(params.handle ?? ''))),
 
+  searchChannels({ domain, query }) {
+    const q = String(query.q).trim();
+    const len = [...q].length;
+    if (len < SEARCH_MIN || len > SEARCH_MAX) {
+      throw validationFailed([
+        {
+          field: 'q',
+          message: `must have ${SEARCH_MIN} to ${SEARCH_MAX} characters after trimming`,
+        },
+      ]);
+    }
+    return ok({ data: domain.searchChannels(q), next_cursor: null });
+  },
+
+  listChannelReplays({ domain, params, query }) {
+    const ch = domain.enabledChannel(params.handle ?? '');
+    const ready = domain.replaysOfChannel(ch).filter((r) => r.state === 'ready');
+    const { page, next } = pageOf(ready, (r) => [r.startedAt, r.id], query.cursor);
+    return ok({ data: page.map((r) => domain.replayView(r)), next_cursor: next });
+  },
+
+  getReplay({ domain, params }) {
+    const r = domain.replay(params.id ?? '');
+    if (!r || r.state !== 'ready') throw notFound('Replay');
+    const ch = domain.channels.get(r.handle);
+    if (!ch || domain.effectiveDisabled(ch)) throw notFound('Replay');
+    return ok(domain.replayView(r));
+  },
+
+  createChatToken({ domain, params, user }) {
+    const ch = domain.enabledChannel(params.handle ?? '');
+    const { token } = domain.issueChatToken(ch, user);
+    return ok({ ws_url: '/chat/ws', token });
+  },
+
   sendHeartbeat({ domain, params, body }) {
     const ch = domain.publicChannel(params.handle ?? '');
     domain.recordHeartbeat(ch, String(body.viewer_id).toLowerCase());
@@ -198,10 +264,16 @@ export const handlers = {
 
   updateMyChannel(ctx) {
     const ch = requireChannel(ctx);
-    const { title, quality_mode: quality } = ctx.body as {
+    const {
+      title,
+      quality_mode: quality,
+      save_replays: saveReplays,
+    } = ctx.body as {
       title?: string | null;
       quality_mode?: QualityMode;
+      save_replays?: boolean;
     };
+    if (saveReplays !== undefined) ch.saveReplays = saveReplays; // applies at the next broadcast start
     if (title !== undefined) ch.title = title === null || title.trim() === '' ? null : title;
     if (quality !== undefined && quality !== ch.qualityMode) {
       ch.qualityMode = quality;
@@ -261,6 +333,65 @@ export const handlers = {
     }
     ctx.domain.endCurrentBroadcast(ch);
     return ok(ctx.domain.creatorView(ch));
+  },
+
+  listMyReplays(ctx) {
+    const ch = requireChannel(ctx);
+    const { page, next } = pageOf(
+      ctx.domain.replaysOfChannel(ch),
+      (r) => [r.startedAt, r.id],
+      ctx.query.cursor,
+    );
+    return ok({ data: page.map((r) => ctx.domain.replayView(r)), next_cursor: next });
+  },
+
+  deleteMyReplay(ctx) {
+    const ch = requireChannel(ctx);
+    const r = ctx.domain.replay(ctx.params.id ?? '');
+    if (!r || r.channelId !== ch.id) throw notFound('Replay');
+    ctx.domain.deleteReplay(r);
+    return noContent;
+  },
+
+  listChatBans(ctx) {
+    const ch = requireChannel(ctx);
+    const { domain } = ctx;
+    const bans = [...domain.bansOf(ch).values()].filter((b) => domain.users.has(b.userId));
+    const { page, next } = pageOf(bans, (b) => [b.bannedAt, b.userId], ctx.query.cursor);
+    return ok({
+      data: page.map((b) => ({
+        user_id: b.userId,
+        display_name: (domain.users.get(b.userId) as User).displayName,
+        banned_at: new Date(b.bannedAt).toISOString(),
+      })),
+      next_cursor: next,
+    });
+  },
+
+  banChatUser(ctx) {
+    const ch = requireChannel(ctx);
+    const target = ctx.domain.users.get(ctx.params.user_id ?? '');
+    if (target && target.id === ch.userId) {
+      throw validationFailed([{ field: 'user_id', message: 'you cannot ban yourself' }]);
+    }
+    if (!target) throw notFound('User');
+    const bans = ctx.domain.bansOf(ch);
+    if (!bans.has(target.id)) bans.set(target.id, { userId: target.id, bannedAt: ctx.domain.now });
+    return noContent;
+  },
+
+  unbanChatUser(ctx) {
+    const ch = requireChannel(ctx);
+    const target = ctx.domain.users.get(ctx.params.user_id ?? '');
+    if (!target) throw notFound('User');
+    ctx.domain.bansOf(ch).delete(target.id);
+    return noContent;
+  },
+
+  deleteChatMessage(ctx) {
+    const ch = requireChannel(ctx);
+    if (!ctx.domain.deleteMessage(ch, ctx.params.id ?? '')) throw notFound('Message');
+    return noContent;
   },
 
   // ---- Operator ----

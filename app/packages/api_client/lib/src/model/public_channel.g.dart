@@ -21,6 +21,8 @@ abstract class _$PublicChannelCWProxy {
 
   PublicChannel playbackUrl(String? playbackUrl);
 
+  PublicChannel rewind(bool rewind);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `PublicChannel(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -35,6 +37,7 @@ abstract class _$PublicChannelCWProxy {
     PublicChannelStatus status,
     int viewerCount,
     String? playbackUrl,
+    bool rewind,
   });
 }
 
@@ -68,6 +71,9 @@ class _$PublicChannelCWProxyImpl implements _$PublicChannelCWProxy {
       this(playbackUrl: playbackUrl);
 
   @override
+  PublicChannel rewind(bool rewind) => this(rewind: rewind);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `PublicChannel(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -82,6 +88,7 @@ class _$PublicChannelCWProxyImpl implements _$PublicChannelCWProxy {
     Object? status = const $CopyWithPlaceholder(),
     Object? viewerCount = const $CopyWithPlaceholder(),
     Object? playbackUrl = const $CopyWithPlaceholder(),
+    Object? rewind = const $CopyWithPlaceholder(),
   }) {
     return PublicChannel(
       handle: handle == const $CopyWithPlaceholder()
@@ -112,6 +119,10 @@ class _$PublicChannelCWProxyImpl implements _$PublicChannelCWProxy {
           ? _value.playbackUrl
           // ignore: cast_nullable_to_non_nullable
           : playbackUrl as String?,
+      rewind: rewind == const $CopyWithPlaceholder()
+          ? _value.rewind
+          // ignore: cast_nullable_to_non_nullable
+          : rewind as bool,
     );
   }
 }
@@ -141,6 +152,7 @@ PublicChannel _$PublicChannelFromJson(Map<String, dynamic> json) =>
             'status',
             'viewer_count',
             'playback_url',
+            'rewind',
           ],
         );
         final val = PublicChannel(
@@ -157,6 +169,7 @@ PublicChannel _$PublicChannelFromJson(Map<String, dynamic> json) =>
             (v) => (v as num).toInt(),
           ),
           playbackUrl: $checkedConvert('playback_url', (v) => v as String?),
+          rewind: $checkedConvert('rewind', (v) => v as bool),
         );
         return val;
       },
@@ -177,6 +190,7 @@ Map<String, dynamic> _$PublicChannelToJson(PublicChannel instance) =>
       'status': _$PublicChannelStatusEnumMap[instance.status]!,
       'viewer_count': instance.viewerCount,
       'playback_url': instance.playbackUrl,
+      'rewind': instance.rewind,
     };
 
 const _$PublicChannelStatusEnumMap = {

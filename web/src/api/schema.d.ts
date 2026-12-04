@@ -13,6 +13,7 @@ export interface paths {
          * Sign up
          * @description Creates an unverified account and sends the verification email. No session is created.
          *     The handle is lowercased before validation and must be unique (case-insensitive).
+         *     The handle `live` is reserved (`/channels/live` is the live list): it returns 409 `handle_taken`.
          */
         post: operations["signup"];
         delete?: never;
@@ -192,6 +193,10 @@ export interface paths {
          * Delete the account
          * @description Deletes the account and its channel. A live broadcast ends first.
          *     Afterwards the public channel returns 404.
+         *     Cascade: the channel's replays (and their chat messages), the messages of the channel's chat room,
+         *     the messages the user posted in other rooms (also removed from those rooms' chat replays) and the user's
+         *     ban entries are deleted. Open chat sockets receive `user_messages_deleted` for the user and the user's
+         *     own sockets are closed with `4003` (see `chat-protocol.md`).
          */
         post: operations["deleteAccount"];
         delete?: never;
@@ -213,6 +218,32 @@ export interface paths {
          *     The first item is the featured channel.
          */
         get: operations["listLiveChannels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search channels
+         * @description Case-insensitive substring match over the handle, the display name and the stored title
+         *     (the default title is not stored, so it never matches). `q` is trimmed first and must have
+         *     2 to 50 characters after the trim, otherwise 400 `validation_failed`.
+         *     Excludes `preparing` channels and disabled channels (disabled channel or suspended owner).
+         *     Order: `live` and `reconnecting` channels first by `viewer_count` descending (then `handle`),
+         *     then the other channels by `handle` ascending.
+         *     Returns at most 50 items in one page: `next_cursor` is always null.
+         */
+        get: operations["searchChannels"];
         put?: never;
         post?: never;
         delete?: never;
@@ -262,6 +293,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels/{handle}/replays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the replays of a channel
+         * @description Only `ready` replays, newest first (`started_at` descending), 20 per page with a real `next_cursor`.
+         *     404 when the handle is unknown, the channel is `preparing`, the channel is disabled, the owner is
+         *     suspended or the account was deleted. 400 `validation_failed` for an invalid `cursor`.
+         */
+        get: operations["listChannelReplays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/{handle}/chat-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a chat token and the chat WebSocket URL
+         * @description The session is optional. A valid session gives a user token (a verified user can post, an
+         *     unverified user or an operator reads only); no session, or a revoked or unknown one, gives a guest
+         *     token (read only). It is never a 401. A suspended user has no session, so gets a guest token.
+         *     The token lives 5 minutes; the chat server closes the socket with `4001` at expiry and the client
+         *     requests a new token. The token is sent in the first `auth` frame, not in the URL.
+         *     `ws_url` is a path relative to the API origin (clients switch `http` to `ws`).
+         *     Offline channels get a token too (the room is closed). Protocol: `chat-protocol.md`.
+         *     404 when the handle is unknown, the channel is `preparing`, the channel is disabled, the owner is
+         *     suspended or the account was deleted.
+         */
+        post: operations["createChatToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/replays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a replay
+         * @description 404 when the replay is unknown, deleted or not `ready`, or when its channel is disabled, its owner
+         *     is suspended or the account was deleted.
+         */
+        get: operations["getReplay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/channel": {
         parameters: {
             query?: never;
@@ -272,6 +374,10 @@ export interface paths {
         /**
          * Get my channel
          * @description Unverified users get 403 `email_not_verified`. Operators have no channel and get 404.
+         *     `save_replays` (default `true`) applies at the next broadcast start. Each item of `recent_broadcasts`
+         *     has `replay`: null when the broadcast was not recorded or is too short to have one (under 2 seconds),
+         *     else `{id, state}`. Clients link a row with `replay.state = ready` to the replay page and a row
+         *     with `processing` or `failed` to the creator Replays list.
          */
         get: operations["getMyChannel"];
         put?: never;
@@ -283,6 +389,7 @@ export interface paths {
          * Update title and quality mode
          * @description Changing `quality_mode` sets `server_url_changed = true` and returns the new `server_url`.
          *     The flag is cleared when the next broadcast starts. `title` null or empty restores the default title.
+         *     `save_replays` turns recording on or off; it applies at the next broadcast start, not to a running one.
          */
         patch: operations["updateMyChannel"];
         trace?: never;
@@ -364,6 +471,120 @@ export interface paths {
          */
         post: operations["endBroadcast"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/channel/replays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my replays
+         * @description Every replay of the channel in all states (`processing`, `ready`, `failed`), newest first
+         *     (`started_at` descending), 20 per page with a real `next_cursor`.
+         *     Unverified users get 403 `email_not_verified`. Operators have no channel and get 404.
+         *     400 `validation_failed` for an invalid `cursor`.
+         */
+        get: operations["listMyReplays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/channel/replays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a replay
+         * @description Deletes the replay in any state, with its chat messages (its chat replay). The replay's media and
+         *     chat replay URLs then return 404. 404 when the replay does not exist or belongs to another channel.
+         */
+        delete: operations["deleteMyReplay"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/channel/chat/bans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the users banned from my chat room
+         * @description Newest ban first (`banned_at` descending), 20 per page with a real `next_cursor`.
+         *     Unverified users get 403 `email_not_verified`. Operators have no channel and get 404.
+         *     400 `validation_failed` for an invalid `cursor`.
+         */
+        get: operations["listChatBans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/channel/chat/bans/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ban a user from my chat room
+         * @description The user cannot post in the room until unbanned and can still read. It applies at once: the user's
+         *     open sockets receive `permissions` with `can_post: false` and reason `banned`. Idempotent.
+         *     An owner cannot ban themselves: 400 `validation_failed`. 404 when the user does not exist.
+         */
+        put: operations["banChatUser"];
+        post?: never;
+        /**
+         * Unban a user from my chat room
+         * @description Applies at once: the user's open sockets receive the new `permissions`. Idempotent: 204 also when
+         *     the user was not banned. 404 when the user does not exist.
+         */
+        delete: operations["unbanChatUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/channel/chat/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a message from my chat room
+         * @description Removes the message from the room and from the chat replay of its broadcast; open sockets receive
+         *     `deleted`. 404 when the message does not exist or is not in the caller's room.
+         */
+        delete: operations["deleteChatMessage"];
         options?: never;
         head?: never;
         patch?: never;
@@ -591,10 +812,15 @@ export interface components {
             viewer_count: number;
             /** @description HLS playlist URL; null when there is nothing to play. */
             playback_url: string | null;
+            /**
+             * @description True while the current broadcast is recorded and the playlist is a sliding-window DVR (the web
+             *     player may then offer rewind). False otherwise, including when the mock plays an external HLS URL.
+             */
+            rewind: boolean;
         };
         PublicChannelList: {
             data: components["schemas"]["PublicChannel"][];
-            /** @description Always null in iteration 1. */
+            /** @description Always null (one page, no paging). */
             next_cursor: string | null;
         };
         HeartbeatRequest: {
@@ -621,12 +847,22 @@ export interface components {
             /** Format: date-time */
             ended_at: string | null;
             state: components["schemas"]["BroadcastState"];
+            /**
+             * @description The replay of this broadcast; null when it was not recorded, is still running or was too short.
+             *     Dashboard rows link `ready` to the replay page and `processing` or `failed` to the creator Replays list.
+             */
+            replay: {
+                id: string;
+                state: components["schemas"]["ReplayState"];
+            } | null;
         };
         CreatorChannel: {
             status: components["schemas"]["CreatorChannelStatus"];
             title: string | null;
             cover_url: string | null;
             quality_mode: components["schemas"]["QualityMode"];
+            /** @description Record the next broadcasts as replays. Default `true`; a change applies at the next broadcast start. */
+            save_replays: boolean;
             /** @description Ingest Server URL for the encoder; null while `preparing`. */
             server_url: string | null;
             /** @description True after a quality mode change until the next broadcast starts. */
@@ -643,6 +879,60 @@ export interface components {
              */
             title?: string | null;
             quality_mode?: components["schemas"]["QualityMode"];
+            /** @description Record the next broadcasts as replays; applies at the next broadcast start. */
+            save_replays?: boolean;
+        };
+        /**
+         * @description `processing` right after the broadcast ended, `ready` when playable, `failed` when processing failed.
+         * @enum {string}
+         */
+        ReplayState: "processing" | "ready" | "failed";
+        Replay: {
+            id: string;
+            handle: string;
+            display_name: string;
+            /**
+             * @description The channel title at broadcast start (snapshot); null means the client renders the localized
+             *     default title. Cards use the channel's current cover (`PublicChannel.cover_url`) or the generated one.
+             */
+            title: string | null;
+            /**
+             * Format: date-time
+             * @description Start of the broadcast.
+             */
+            started_at: string;
+            /** @description Length of the VOD in seconds. */
+            duration_secs: number;
+            state: components["schemas"]["ReplayState"];
+            /** @description VOD HLS playlist URL; null unless `state` is `ready`. */
+            playback_url: string | null;
+            /**
+             * @description Chat replay URL (`chat-protocol.md`, "Chat replay"); null unless `state` is `ready`.
+             *     A path relative to the API origin.
+             */
+            chat_replay_url: string | null;
+        };
+        ReplayList: {
+            data: components["schemas"]["Replay"][];
+            /** @description Cursor of the next page; null on the last page. */
+            next_cursor: string | null;
+        };
+        ChatToken: {
+            /** @description Chat WebSocket path relative to the API origin (for example `/chat/ws`). Not under `/v1`. */
+            ws_url: string;
+            /** @description Opaque, valid 5 minutes. Sent in the first `auth` frame. */
+            token: string;
+        };
+        ChatBan: {
+            user_id: string;
+            display_name: string;
+            /** Format: date-time */
+            banned_at: string;
+        };
+        ChatBanList: {
+            data: components["schemas"]["ChatBan"][];
+            /** @description Cursor of the next page; null on the last page. */
+            next_cursor: string | null;
         };
         StreamKey: {
             stream_key: string;
@@ -809,6 +1099,14 @@ export interface components {
         Handle: string;
         /** @description User id. */
         UserId: string;
+        /** @description Replay id. */
+        ReplayId: string;
+        /** @description Chat message id. */
+        MessageId: string;
+        /** @description Id of the user to ban or unban. */
+        BanUserId: string;
+        /** @description Opaque `next_cursor` of the previous page; omit for the first page. */
+        Cursor: string;
     };
     requestBodies: never;
     headers: never;
@@ -1098,6 +1396,31 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    searchChannels: {
+        parameters: {
+            query: {
+                /** @description Search text, 2 to 50 characters after trimming. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching channels (at most 50). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicChannelList"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getChannel: {
         parameters: {
             query?: never;
@@ -1147,6 +1470,85 @@ export interface operations {
             };
             400: components["responses"]["ValidationError"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listChannelReplays: {
+        parameters: {
+            query?: {
+                /** @description Opaque `next_cursor` of the previous page; omit for the first page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                /** @description Channel handle (lowercase). */
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of replays. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayList"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createChatToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Channel handle (lowercase). */
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chat token. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatToken"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getReplay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Replay id. */
+                id: components["parameters"]["ReplayId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Replay"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getMyChannel: {
@@ -1304,6 +1706,157 @@ export interface operations {
             403: components["responses"]["EmailNotVerified"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["NotLive"];
+        };
+    };
+    listMyReplays: {
+        parameters: {
+            query?: {
+                /** @description Opaque `next_cursor` of the previous page; omit for the first page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of replays. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayList"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["EmailNotVerified"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteMyReplay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Replay id. */
+                id: components["parameters"]["ReplayId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Replay deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["EmailNotVerified"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listChatBans: {
+        parameters: {
+            query?: {
+                /** @description Opaque `next_cursor` of the previous page; omit for the first page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of banned users. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatBanList"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["EmailNotVerified"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    banChatUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the user to ban or unban. */
+                user_id: components["parameters"]["BanUserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description User banned. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["EmailNotVerified"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    unbanChatUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the user to ban or unban. */
+                user_id: components["parameters"]["BanUserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description User unbanned. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["EmailNotVerified"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Chat message id. */
+                id: components["parameters"]["MessageId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Message deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["EmailNotVerified"];
+            404: components["responses"]["NotFound"];
         };
     };
     searchUsers: {

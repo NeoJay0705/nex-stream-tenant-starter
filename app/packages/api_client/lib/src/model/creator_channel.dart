@@ -31,6 +31,8 @@ class CreatorChannel {
 
     required  this.qualityMode,
 
+    required  this.saveReplays,
+
     required  this.serverUrl,
 
     required  this.serverUrlChanged,
@@ -85,6 +87,19 @@ class CreatorChannel {
 
 
   final QualityMode qualityMode;
+
+
+
+      /// Record the next broadcasts as replays. Default `true`; a change applies at the next broadcast start.
+  @JsonKey(
+    
+    name: r'save_replays',
+    required: true,
+    includeIfNull: false,
+  )
+
+
+  final bool saveReplays;
 
 
 
@@ -147,6 +162,7 @@ class CreatorChannel {
       other.title == title &&
       other.coverUrl == coverUrl &&
       other.qualityMode == qualityMode &&
+      other.saveReplays == saveReplays &&
       other.serverUrl == serverUrl &&
       other.serverUrlChanged == serverUrlChanged &&
       other.currentBroadcastStartedAt == currentBroadcastStartedAt &&
@@ -158,6 +174,7 @@ class CreatorChannel {
         (title == null ? 0 : title.hashCode) +
         (coverUrl == null ? 0 : coverUrl.hashCode) +
         qualityMode.hashCode +
+        saveReplays.hashCode +
         (serverUrl == null ? 0 : serverUrl.hashCode) +
         serverUrlChanged.hashCode +
         (currentBroadcastStartedAt == null ? 0 : currentBroadcastStartedAt.hashCode) +

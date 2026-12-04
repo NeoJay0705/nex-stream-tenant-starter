@@ -38,7 +38,7 @@ class PublicChannelList {
 
 
 
-      /// Always null in iteration 1.
+      /// Always null (one page, no paging).
   @JsonKey(
     
     name: r'next_cursor',

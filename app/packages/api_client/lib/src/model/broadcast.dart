@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:api_client/src/model/broadcast_state.dart';
+import 'package:api_client/src/model/broadcast_replay.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -26,6 +27,8 @@ class Broadcast {
     required  this.endedAt,
 
     required  this.state,
+
+    required  this.replay,
   });
 
   @JsonKey(
@@ -64,19 +67,33 @@ class Broadcast {
 
 
 
+  @JsonKey(
+    
+    name: r'replay',
+    required: true,
+    includeIfNull: true,
+  )
+
+
+  final BroadcastReplay? replay;
+
+
+
 
 
     @override
     bool operator ==(Object other) => identical(this, other) || other is Broadcast &&
       other.startedAt == startedAt &&
       other.endedAt == endedAt &&
-      other.state == state;
+      other.state == state &&
+      other.replay == replay;
 
     @override
     int get hashCode =>
         startedAt.hashCode +
         (endedAt == null ? 0 : endedAt.hashCode) +
-        state.hashCode;
+        state.hashCode +
+        (replay == null ? 0 : replay.hashCode);
 
   factory Broadcast.fromJson(Map<String, dynamic> json) => _$BroadcastFromJson(json);
 

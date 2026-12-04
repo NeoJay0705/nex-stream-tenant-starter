@@ -13,13 +13,20 @@ abstract class _$BroadcastCWProxy {
 
   Broadcast state(BroadcastState state);
 
+  Broadcast replay(BroadcastReplay? replay);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `Broadcast(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
   /// ```dart
   /// Broadcast(...).copyWith(id: 12, name: "My name")
   /// ````
-  Broadcast call({DateTime startedAt, DateTime? endedAt, BroadcastState state});
+  Broadcast call({
+    DateTime startedAt,
+    DateTime? endedAt,
+    BroadcastState state,
+    BroadcastReplay? replay,
+  });
 }
 
 /// Proxy class for `copyWith` functionality. This is a callable class and can be used as follows: `instanceOfBroadcast.copyWith(...)`. Additionally contains functions for specific fields e.g. `instanceOfBroadcast.copyWith.fieldName(...)`
@@ -38,6 +45,9 @@ class _$BroadcastCWProxyImpl implements _$BroadcastCWProxy {
   Broadcast state(BroadcastState state) => this(state: state);
 
   @override
+  Broadcast replay(BroadcastReplay? replay) => this(replay: replay);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `Broadcast(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -48,6 +58,7 @@ class _$BroadcastCWProxyImpl implements _$BroadcastCWProxy {
     Object? startedAt = const $CopyWithPlaceholder(),
     Object? endedAt = const $CopyWithPlaceholder(),
     Object? state = const $CopyWithPlaceholder(),
+    Object? replay = const $CopyWithPlaceholder(),
   }) {
     return Broadcast(
       startedAt: startedAt == const $CopyWithPlaceholder()
@@ -62,6 +73,10 @@ class _$BroadcastCWProxyImpl implements _$BroadcastCWProxy {
           ? _value.state
           // ignore: cast_nullable_to_non_nullable
           : state as BroadcastState,
+      replay: replay == const $CopyWithPlaceholder()
+          ? _value.replay
+          // ignore: cast_nullable_to_non_nullable
+          : replay as BroadcastReplay?,
     );
   }
 }
@@ -80,7 +95,10 @@ Broadcast _$BroadcastFromJson(Map<String, dynamic> json) => $checkedCreate(
   'Broadcast',
   json,
   ($checkedConvert) {
-    $checkKeys(json, requiredKeys: const ['started_at', 'ended_at', 'state']);
+    $checkKeys(
+      json,
+      requiredKeys: const ['started_at', 'ended_at', 'state', 'replay'],
+    );
     final val = Broadcast(
       startedAt: $checkedConvert(
         'started_at',
@@ -94,6 +112,12 @@ Broadcast _$BroadcastFromJson(Map<String, dynamic> json) => $checkedCreate(
         'state',
         (v) => $enumDecode(_$BroadcastStateEnumMap, v),
       ),
+      replay: $checkedConvert(
+        'replay',
+        (v) => v == null
+            ? null
+            : BroadcastReplay.fromJson(v as Map<String, dynamic>),
+      ),
     );
     return val;
   },
@@ -104,6 +128,7 @@ Map<String, dynamic> _$BroadcastToJson(Broadcast instance) => <String, dynamic>{
   'started_at': instance.startedAt.toIso8601String(),
   'ended_at': instance.endedAt?.toIso8601String(),
   'state': _$BroadcastStateEnumMap[instance.state]!,
+  'replay': instance.replay?.toJson(),
 };
 
 const _$BroadcastStateEnumMap = {

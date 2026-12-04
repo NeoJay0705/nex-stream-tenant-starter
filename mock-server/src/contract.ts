@@ -25,7 +25,10 @@ export interface Operation {
   path: string;
   /** Fastify path without the base, for example `/channels/:handle`. */
   routePath: string;
+  /** Security requirements exist and anonymous access is not one of them. */
   secured: boolean;
+  /** A session is accepted but not required (`security` has the empty requirement `{}`). */
+  optionalAuth: boolean;
   body: { required: boolean; kind: 'json' | 'multipart'; validate?: ValidateFunction } | null;
   parameters: { in: 'path' | 'query'; validate: ValidateFunction }[];
   responses: Map<string, ResponseSpec>;
@@ -95,6 +98,8 @@ export function loadContract(openapiPath: string): Contract {
       const operationId = String(op.operationId);
 
       const security = (op.security as unknown[] | undefined) ?? rootSecurity;
+      const optionalAuth =
+        security.length > 0 && security.some((r) => Object.keys(asObj(r)).length === 0);
 
       let body: Operation['body'] = null;
       if (op.requestBody) {
@@ -146,7 +151,8 @@ export function loadContract(openapiPath: string): Contract {
         method: method.toUpperCase(),
         path,
         routePath: path.replace(/\{([^}]+)\}/g, ':$1'),
-        secured: security.length > 0,
+        secured: security.length > 0 && !optionalAuth,
+        optionalAuth,
         body,
         parameters,
         responses,

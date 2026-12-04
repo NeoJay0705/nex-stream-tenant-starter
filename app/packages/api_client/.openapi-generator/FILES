@@ -2,9 +2,11 @@ lib/api_client.dart
 lib/src/api.dart
 lib/src/api/auth_api.dart
 lib/src/api/channels_api.dart
+lib/src/api/chat_api.dart
 lib/src/api/creator_api.dart
 lib/src/api/me_api.dart
 lib/src/api/operator_api.dart
+lib/src/api/replays_api.dart
 lib/src/auth/api_key_auth.dart
 lib/src/auth/auth.dart
 lib/src/auth/basic_auth.dart
@@ -14,8 +16,12 @@ lib/src/deserialize.dart
 lib/src/model/admin_user.dart
 lib/src/model/admin_user_list.dart
 lib/src/model/broadcast.dart
+lib/src/model/broadcast_replay.dart
 lib/src/model/broadcast_state.dart
 lib/src/model/change_password_request.dart
+lib/src/model/chat_ban.dart
+lib/src/model/chat_ban_list.dart
+lib/src/model/chat_token.dart
 lib/src/model/creator_channel.dart
 lib/src/model/creator_channel_status.dart
 lib/src/model/delete_account_request.dart
@@ -31,6 +37,9 @@ lib/src/model/public_channel.dart
 lib/src/model/public_channel_list.dart
 lib/src/model/public_channel_status.dart
 lib/src/model/quality_mode.dart
+lib/src/model/replay.dart
+lib/src/model/replay_list.dart
+lib/src/model/replay_state.dart
 lib/src/model/role.dart
 lib/src/model/session_transport.dart
 lib/src/model/signup_request.dart

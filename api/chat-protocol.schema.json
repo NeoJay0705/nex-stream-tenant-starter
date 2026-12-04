@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nexlive:chat-protocol",
+  "title": "Nexlive chat protocol",
+  "description": "JSON Schema of every chat WebSocket frame and of the chat replay response. See chat-protocol.md. Compile with Ajv 8 from `ajv/dist/2020`; address a definition as `urn:nexlive:chat-protocol#/$defs/<Name>`.",
+  "$defs": {
+    "CannotPostReason": {
+      "description": "Why the user cannot post; null when `can_post` is true. A closed room is not a reason (see `room`).",
+      "type": ["string", "null"],
+      "enum": ["login_required", "email_not_verified", "operator", "banned", null]
+    },
+    "Message": {
+      "description": "A stored chat message. `display_name` and `role` are snapshots from the token. `text` is plain text.",
+      "type": "object",
+      "required": ["id", "user_id", "display_name", "role", "text", "sent_at", "offset_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "user_id": { "type": "string", "minLength": 1 },
+        "display_name": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "enum": ["viewer", "streamer"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sent_at": { "type": "string", "format": "date-time" },
+        "offset_ms": {
+          "description": "Mock-clock milliseconds since the start of the message's broadcast.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "AuthFrame": {
+      "description": "Client to server. First frame, within 10 s of the connection.",
+      "type": "object",
+      "required": ["type", "token"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "auth" },
+        "token": { "type": "string", "minLength": 1 }
+      }
+    },
+    "PostFrame": {
+      "description": "Client to server. Raw text; the server trims it, turns newlines into spaces and checks 1 to 200 Unicode code points.",
+      "type": "object",
+      "required": ["type", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "post" },
+        "text": { "type": "string" }
+      }
+    },
+    "ClientFrame": {
+      "description": "Any client frame, discriminated by `type`.",
+      "oneOf": [{ "$ref": "#/$defs/AuthFrame" }, { "$ref": "#/$defs/PostFrame" }]
+    },
+    "HelloFrame": {
+      "description": "Server to client, once, after a valid `auth`.",
+      "type": "object",
+      "required": ["type", "room", "can_post", "cannot_post_reason", "history"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "hello" },
+        "room": { "type": "string", "enum": ["open", "closed"] },
+        "can_post": { "type": "boolean" },
+        "cannot_post_reason": { "$ref": "#/$defs/CannotPostReason" },
+        "history": {
+          "description": "Up to 50 latest messages of the current broadcast, oldest first; empty when there is none.",
+          "type": "array",
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/Message" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "can_post": { "const": true } } },
+          "then": { "properties": { "cannot_post_reason": { "const": null } } },
+          "else": { "properties": { "cannot_post_reason": { "type": "string" } } }
+        }
+      ]
+    },
+    "MessageFrame": {
+      "description": "Server to client: a new message, also echoed to the sender.",
+      "type": "object",
+      "required": ["type", "id", "user_id", "display_name", "role", "text", "sent_at", "offset_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "message" },
+        "id": { "$ref": "#/$defs/Message/properties/id" },
+        "user_id": { "$ref": "#/$defs/Message/properties/user_id" },
+        "display_name": { "$ref": "#/$defs/Message/properties/display_name" },
+        "role": { "$ref": "#/$defs/Message/properties/role" },
+        "text": { "$ref": "#/$defs/Message/properties/text" },
+        "sent_at": { "$ref": "#/$defs/Message/properties/sent_at" },
+        "offset_ms": { "$ref": "#/$defs/Message/properties/offset_ms" }
+      }
+    },
+    "DeletedFrame": {
+      "description": "Server to client: the owner deleted one message.",
+      "type": "object",
+      "required": ["type", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "deleted" },
+        "id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "UserMessagesDeletedFrame": {
+      "description": "Server to client: all messages of the user were deleted (account deletion).",
+      "type": "object",
+      "required": ["type", "user_id"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "user_messages_deleted" },
+        "user_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "RoomFrame": {
+      "description": "Server to client: the room opened or closed.",
+      "type": "object",
+      "required": ["type", "state"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "room" },
+        "state": { "type": "string", "enum": ["open", "closed"] }
+      }
+    },
+    "PermissionsFrame": {
+      "description": "Server to client: the posting right of this socket's user changed (for example ban or unban).",
+      "type": "object",
+      "required": ["type", "can_post", "cannot_post_reason"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "permissions" },
+        "can_post": { "type": "boolean" },
+        "cannot_post_reason": { "$ref": "#/$defs/CannotPostReason" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "can_post": { "const": true } } },
+          "then": { "properties": { "cannot_post_reason": { "const": null } } },
+          "else": { "properties": { "cannot_post_reason": { "type": "string" } } }
+        }
+      ]
+    },
+    "ErrorFrame": {
+      "description": "Server to client: a rejected `post`. `retry_after_ms` only with `rate_limited`.",
+      "type": "object",
+      "required": ["type", "code"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "error" },
+        "code": {
+          "type": "string",
+          "enum": ["rate_limited", "too_long", "empty", "room_closed", "not_allowed"]
+        },
+        "retry_after_ms": { "type": "integer", "minimum": 0 }
+      },
+      "if": { "properties": { "code": { "const": "rate_limited" } } },
+      "else": { "properties": { "retry_after_ms": false } }
+    },
+    "ServerFrame": {
+      "description": "Any server frame, discriminated by `type`.",
+      "oneOf": [
+        { "$ref": "#/$defs/HelloFrame" },
+        { "$ref": "#/$defs/MessageFrame" },
+        { "$ref": "#/$defs/DeletedFrame" },
+        { "$ref": "#/$defs/UserMessagesDeletedFrame" },
+        { "$ref": "#/$defs/RoomFrame" },
+        { "$ref": "#/$defs/PermissionsFrame" },
+        { "$ref": "#/$defs/ErrorFrame" }
+      ]
+    },
+    "ChatReplayResponse": {
+      "description": "Response of `GET {chat_replay_url}?from_ms=&limit=`: messages with `offset_ms >= from_ms`, ordered by `offset_ms` then `id`. `next_from_ms` (inclusive) is null on the last page.",
+      "type": "object",
+      "required": ["messages", "next_from_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "messages": { "type": "array", "items": { "$ref": "#/$defs/Message" } },
+        "next_from_ms": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    }
+  }
+}

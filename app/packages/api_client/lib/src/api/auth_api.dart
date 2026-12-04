@@ -359,7 +359,7 @@ _responseData = rawData == null ? null : deserialize<LoginResponse, LoginRespons
   }
 
   /// Sign up
-  /// Creates an unverified account and sends the verification email. No session is created. The handle is lowercased before validation and must be unique (case-insensitive). 
+  /// Creates an unverified account and sends the verification email. No session is created. The handle is lowercased before validation and must be unique (case-insensitive). The handle &#x60;live&#x60; is reserved (&#x60;/channels/live&#x60; is the live list): it returns 409 &#x60;handle_taken&#x60;. 
   ///
   /// Parameters:
   /// * [signupRequest] 

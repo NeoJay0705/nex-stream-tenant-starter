@@ -10,6 +10,9 @@ can be built and tested against the contract only. The real backend replaces it 
   A mismatch returns a `500` problem (`internal_error`) and is logged.
 - Unknown `/v1` routes return a `404` problem.
 - State lives in memory; a restart (or `POST /dev/reset`) restores the seed.
+- Iteration 2 adds replays, rewind (DVR), search, chat tokens and chat moderation over REST. The chat
+  WebSocket (`/chat/ws`), the chat replay route and simulated chatters are not part of this server yet
+  (see `api/chat-protocol.md`); messages, bans and tokens are already stored in the domain state.
 
 ## Run
 
@@ -38,15 +41,15 @@ From the repository root, `pnpm lint`, `pnpm typecheck` and `pnpm test` run acro
 
 ## Environment variables
 
-| Variable                   | Default                 | Meaning                                                                           |
-| -------------------------- | ----------------------- | --------------------------------------------------------------------------------- |
-| `PORT`                     | `4010`                  | Listen port (host is always `0.0.0.0`)                                            |
-| `WEB_ORIGIN`               | `http://localhost:5173` | Origin of the mail links: `${WEB_ORIGIN}/verify-email?token=…`, `/reset-password` |
-| `COOKIE_SECURE`            | unset                   | `1` adds `Secure` to the `sid` cookie (off by default: `http://localhost`)        |
-| `MOCK_FAIL_CHANNEL_CREATE` | unset                   | `1` keeps new channels in `preparing` forever                                     |
-| `MOCK_DRIFT`               | on                      | `0` stops the 10 s drift of simulated viewer counts (tests)                       |
-| `MOCK_HLS_URL`             | unset                   | Overrides `playback_url` of live/reconnecting channels                            |
-| `LOG_LEVEL`                | `info`                  | Fastify (pino) log level                                                          |
+| Variable                   | Default                 | Meaning                                                                              |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------ |
+| `PORT`                     | `4010`                  | Listen port (host is always `0.0.0.0`)                                               |
+| `WEB_ORIGIN`               | `http://localhost:5173` | Origin of the mail links: `${WEB_ORIGIN}/verify-email?token=…`, `/reset-password`    |
+| `COOKIE_SECURE`            | unset                   | `1` adds `Secure` to the `sid` cookie (off by default: `http://localhost`)           |
+| `MOCK_FAIL_CHANNEL_CREATE` | unset                   | `1` keeps new channels in `preparing` forever                                        |
+| `MOCK_DRIFT`               | on                      | `0` stops the 10 s drift of simulated viewer counts (tests)                          |
+| `MOCK_HLS_URL`             | unset                   | Overrides the live `playback_url` (and `rewind` becomes `false`); replays stay local |
+| `LOG_LEVEL`                | `info`                  | Fastify (pino) log level                                                             |
 
 ## Demo accounts
 
@@ -60,6 +63,11 @@ All emails use `example.com`; the password of every seeded account is `Demo-Pass
 | `streamer@example.com` (`@streamer`)                               | verified user, offline channel, two past broadcasts               |
 | `aurora`, `pixel_pete`, `chef_mia`, `lofi_luna` `@example.com`     | demo channels, **live**, simulated viewers 5–2000                 |
 | `trail_ben`, `synth_sam`, `quiet_kai`, `retro_rita` `@example.com` | demo channels, offline                                            |
+
+**Replays and chat (seed)**: every seeded channel (`streamer` and the eight demo channels) has 2 or 3
+`ready` replays of 20–60 minutes, each with 24–40 stored chat messages whose `offset_ms` are spread over
+the duration (posted by the seeded accounts). The live channels record (`save_replays: true`) except
+`lofi_luna`, which plays without rewind.
 
 ## Behavior notes
 
@@ -79,21 +87,55 @@ All emails use `example.com`; the password of every seeded account is `Demo-Pass
 - **Disable / suspend** end a live broadcast. A broadcast is not resumed by enable / unsuspend.
 - **Covers**: `PUT /v1/me/channel/cover`, JPEG/PNG/WebP by magic bytes, at most 5 MB, kept in
   memory and served at `/media/covers/{id}` (`cover_url` is that relative path).
-- **Playback**: `/media/hls/live.m3u8` is a looping live playlist (real time, 6 × 2 s window, no
-  `EXT-X-ENDLIST`, `EXT-X-DISCONTINUITY` on each wrap) over `seg_*.ts` made by
-  `scripts/gen-test-hls.sh` (H.264 + AAC test pattern and tone, 20 segments). Without segments it
-  answers `503`.
+- **Playback** (E6): one timeline on the mock clock. Segment `k = floor(mockNow / 2 s)` is file
+  `seg_(k mod 20).ts` (made by `scripts/gen-test-hls.sh`: H.264 + AAC test pattern and tone, 20
+  segments), with `EXT-X-DISCONTINUITY` on each wrap. The mock clock is the real clock plus the
+  offset of `POST /dev/clock`, so playback moves with real time. Playlists reference segments as
+  `../seg_NNN.ts` (served at `/media/hls/{file}`). Without segments the playlists answer `503`.
+  - `/media/hls/live/{handle}.m3u8`: the last 6 segments, no `EXT-X-ENDLIST`. Any existing, non-preparing
+    channel, live or not.
+  - `/media/hls/dvr/{handle}.m3u8`: from `max(broadcast start, now − 30 min)` to now, at least 6
+    segments, no `EXT-X-ENDLIST`. Only while the current broadcast is recorded; otherwise `404`.
+  - `/media/hls/replays/{id}.m3u8`: VOD (`EXT-X-PLAYLIST-TYPE:VOD`, `EXT-X-ENDLIST`) of `duration_secs`
+    (sum of `EXTINF`); `ready` replays only, deleted or unknown → `404`.
+  - Media routes do not check disabled channels.
+  - `playback_url` of a live or reconnecting channel is the DVR URL when the current broadcast is
+    recorded (and `rewind` is `true`), else the live URL. With `MOCK_HLS_URL` set it is that URL and
+    `rewind` is `false`. `playback_url` of a replay is always the local VOD URL.
+- **Replays** (E7): when a recorded broadcast of at least 2 s ends, a replay is created `processing`
+  and turns `ready` 5 s later on the mock clock (evaluated on access; `POST /dev/clock` moves it).
+  `failed` is only set through the dev route. `duration_secs` is the broadcast length rounded down to a
+  whole number of 2 s segments. The title is a snapshot at the broadcast start. A broadcast shorter
+  than 2 s has no replay (`Broadcast.replay: null`).
+- **`save_replays`** (default `true`, `GET`/`PATCH /v1/me/channel`) is read when a broadcast starts; a
+  change does not affect the running broadcast.
+- **Chat state**: messages are stored per broadcast with `offset_ms`; a non-recorded broadcast (or one
+  without a replay) drops its messages when it ends. Bans are per room. Chat tokens
+  (`POST /v1/channels/{handle}/chat-token`, optional session) live 5 min on the mock clock and carry the
+  channel, user id (null for a guest), display name and role.
+- **Hidden**: a disabled channel or suspended owner → `404` on the public replay routes and on
+  `chat-token`.
+- **Cascades**: account deletion removes the channel's replays, its room's messages, the user's messages in
+  other rooms and the user's ban entries; deleting a replay removes its messages.
+- **Search** (`GET /v1/search/channels?q=`): case-insensitive substring over handle, display name and the
+  stored title; `q` is trimmed and must have 2–50 characters (else `400`). Excludes `preparing` and
+  disabled channels. `live`/`reconnecting` first by viewers, then offline by handle; at most 50.
+- **Paging**: public replays, own replays and banned users use opaque keyset cursors, 20 per page; an
+  invalid cursor is `400`.
+- **Reserved handle**: `live` → `409 handle_taken` at sign-up.
 
 ## Dev routes (outside the contract)
 
-| Route                               | Purpose                                                                               |
-| ----------------------------------- | ------------------------------------------------------------------------------------- |
-| `GET /dev`                          | HTML page: buttons per channel, mailbox with clickable links, clock, reset            |
-| `GET /dev/mailbox`                  | JSON list `{to, kind: verify\|reset, link, token, sent_at}`                           |
-| `GET /dev/channels`                 | JSON list `{handle, status, viewer_count}`                                            |
-| `POST /dev/channels/{handle}/state` | `{state: live\|reconnecting\|offline}`; `409` for disabled or preparing channels      |
-| `POST /dev/clock`                   | `{advance_secs}` advances the mock clock (token expiry, heartbeat window, timestamps) |
-| `POST /dev/reset`                   | Restores the seed (also resets sessions, mailbox and the mock clock)                  |
+| Route                               | Purpose                                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET /dev`                          | HTML page: buttons per channel and per replay, mailbox with clickable links, clock, reset                  |
+| `GET /dev/mailbox`                  | JSON list `{to, kind: verify\|reset, link, token, sent_at}`                                                |
+| `GET /dev/channels`                 | JSON list `{handle, status, viewer_count}`                                                                 |
+| `GET /dev/replays`                  | JSON list `{id, handle, state}`                                                                            |
+| `POST /dev/replays/{id}/state`      | `{state: ready\|failed}` sets the replay state (`404` unknown, `400` other values)                         |
+| `POST /dev/channels/{handle}/state` | `{state: live\|reconnecting\|offline}`; `409` for disabled or preparing channels                           |
+| `POST /dev/clock`                   | `{advance_secs}` advances the mock clock (token expiry, heartbeat window, timestamps)                      |
+| `POST /dev/reset`                   | Restores the seed (also resets sessions, mailbox, replays, messages, bans, chat tokens and the mock clock) |
 
 State transitions: offline → live starts a broadcast (`started_at`, clears `server_url_changed`);
 live → reconnecting sets the broadcast `interrupted`; reconnecting → live resumes it; any → offline
