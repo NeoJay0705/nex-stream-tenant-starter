@@ -31,6 +31,7 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 | T4 | Done (`06b5c46`) |
 | T7 | Done (`7ba6438`) |
 | T5 | Done (`10290d0`) |
-| T8 | Stage 1 done (`5df6995`): host tests, APK, on-device tests written; stage 2 (emulator run) waits for T6b |
-| T6b | Waiting for the user to enable SVM in the BIOS |
-| T9 | Review run before T6b/T8 stage 2 (only verification remains); a delta review follows if stage 2 changes code |
+| T8 | Stage 1 done (`5df6995`, fixes `4cc158e`): host tests, APK, on-device tests written. Stage 2 (on-device run of A12) deferred with T6b |
+| T6b | Deferred by the user (2026-12-04): enabling SVM waits until it is needed. Restart: user enables SVM, then T6b, then T8 stage 2 (`app/README.md`, on-device tests) and a delta review if code changes. Until then A12 rests on host widget and mock integration tests; real HLS playback and the image picker on Android are unverified |
+| T9 | Done: 7 findings accepted and fixed (`7c15cb6`, `4cc158e`; `docs/20261204-1240_tenant-starter-ui_impl-review.md`) |
+| User check 2 | Run on host-rendered Flutter screenshots (the user only reviews results; the main agent manages the rest) |
