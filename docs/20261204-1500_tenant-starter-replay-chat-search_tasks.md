@@ -1,0 +1,24 @@
+# Tenant starter replay, chat and search — Tasks (iteration 2)
+
+Status: CONFIRMED by the user (round 2, design review F23–F27 applied). Design: `docs/20261204-1500_tenant-starter-replay-chat-search_design.md`.
+
+Implementation agent: `system-execution-agent` (single mode, one task at a time). Each committed task is one commit after the main agent accepts it and runs the pre-commit security check. Done rule: lint and typecheck clean (design §9). Deliverable 2a = T1–T4, 2b = T5–T6.
+
+| Task | Scope | Depends on | Acceptance evidence |
+|---|---|---|---|
+| T1 Contracts (gate, no commit) | `api/openapi.yaml` additions (§2, U1); `api/chat-protocol.md` with "S7 inputs" and `api/chat-protocol.schema.json` (§3) | — | Redocly lint clean; schema compiles with Ajv; main agent compares with §2–§3 before T2a starts |
+| T2a Mock REST and media | Commit with T1 files: all new REST operations (chat token and moderation on mock state), replays, playlists (E6), search, U1, seed, reset, dev route; regenerate web types and the Dart client; mock README | T1 | B1 (REST part), B2 |
+| T3 Web replays, rewind, search | Routes, Replays lists, replay page (without chat replay), creator Replays, Save replays, rewind bar (E8), search | T2a | Playwright: B4 (without the chat replay step), B5, B7, B9; screenshots |
+| T2b Mock chat | `/chat/ws`, chat replay route, frame validation, sweep, chatters | T3 | B1 (chat part), B3 |
+| T4 Web chat | `web/src/chat/`, live panel, moderation, Banned users, chat replay; root README | T2b | Playwright: B6, B4 chat replay step, B9; screenshots |
+| — User check 1 | Web screenshots of the new screens | T4 | Approval or change list |
+| T5 Flutter replays and search | Search, replays, replay page, creator Replays, Save replays, E9 | User check 1 | B8 (these parts); `flutter analyze`; debug APK builds |
+| T6 Flutter chat | `app/lib/features/chat/` (adds `web_socket_channel`), panel, moderation, Banned users, chat replay; R12 items into the T6b row of `docs/20261204-0120_tenant-starter-ui_tasks.md` and `app/README.md` | T5 | B8 (chat parts, host integration test); `flutter analyze`; debug APK builds; screenshots |
+| — User check 2 | Flutter screenshots | T6 | Approval or change list |
+| T7 Review | `review-agent-neon` read-only: implementation versus requirements | User check 2 | Findings resolved or decided with the user |
+
+## Progress
+
+| Task | State |
+|---|---|
+| — | Not started |
