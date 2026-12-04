@@ -27,4 +27,4 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 | T2 | Done (`54b923f`, `0b5524b`) |
 | T3 | Done (`014292d`) |
 | T6a | Done (toolchain in the user home, outside the repo) |
-| User check 1 | Waiting for the user |
+| User check 1 | Approved by the user (visual direction, brand name "Nexlive") |
