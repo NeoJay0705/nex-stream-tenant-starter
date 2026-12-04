@@ -21,4 +21,9 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 
 | Task | State |
 |---|---|
-| — | Not started |
+| T1 | Accepted (gate): Redocly lint, TS types, Dart client, Ajv schema compile; committed with T2a |
+| T2a | Done (`404b440`): mock 68 tests, web unit and E2E 61, Flutter 117 host tests, ffprobe on DVR and VOD |
+| T3 | Done (`e741930`): web unit 22, E2E 89 (28 new: B4 without chat replay, B5, B7, B9); main agent re-ran the new specs (16 passed) and checked screenshots |
+| T2b | Done (`bf3079a`): mock 108 tests (40 chat: B1 chat part, B3), E2E 89; main agent WebSocket smoke (streamer and unverified) |
+| T4 | Done (`f9d07a9`): web unit 64, E2E 104 (B6, B4 chat replay step, B9); main agent re-ran the chat specs (12 passed) and checked screenshots |
+| User check 1 | Waiting for the user (screenshots in temp dirs) |
