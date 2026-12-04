@@ -30,3 +30,5 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 | T5 | Done (`64210f3`): Flutter 181 host tests (incl. mock integration), analyze, format, debug APK; main agent re-ran all |
 | T6 | Done (`5b28c53`): Flutter 264 host tests, analyze, format, debug APK; T6b row and `app/README.md` list the device-unverified items; main agent re-ran all |
 | User check 2 | Approved by the user (2026-12-04) on host-rendered Flutter screenshots, as is (Flutter live controls unchanged) |
+| T7 | Done: `review-agent-neon` findings N1–N4 accepted and fixed (`docs/20261204-2055_tenant-starter-replay-chat-search_impl-review.md`, fix commit after it); mock 109, web unit 64, E2E 114, Flutter 265 host tests |
+| Iteration 2 | Done, except the device runs deferred with T6b (R12 items listed in `docs/20261204-0120_tenant-starter-ui_tasks.md` and `app/README.md`) and iOS (C12) |
