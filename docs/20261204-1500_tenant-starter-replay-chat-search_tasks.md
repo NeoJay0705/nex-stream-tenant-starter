@@ -26,4 +26,7 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 | T3 | Done (`e741930`): web unit 22, E2E 89 (28 new: B4 without chat replay, B5, B7, B9); main agent re-ran the new specs (16 passed) and checked screenshots |
 | T2b | Done (`bf3079a`): mock 108 tests (40 chat: B1 chat part, B3), E2E 89; main agent WebSocket smoke (streamer and unverified) |
 | T4 | Done (`f9d07a9`): web unit 64, E2E 104 (B6, B4 chat replay step, B9); main agent re-ran the chat specs (12 passed) and checked screenshots |
-| User check 1 | Approved by the user (2026-12-04) after two changes: one seek control on rewind channels (`a8987b4`) and YouTube-style auto-hiding overlay controls (latest commit) |
+| User check 1 | Approved by the user (2026-12-04) after two changes: one seek control on rewind channels (`a8987b4`) and YouTube-style auto-hiding overlay controls (`ce53eb9`) |
+| T5 | Done (`64210f3`): Flutter 181 host tests (incl. mock integration), analyze, format, debug APK; main agent re-ran all |
+| T6 | Done (`5b28c53`): Flutter 264 host tests, analyze, format, debug APK; T6b row and `app/README.md` list the device-unverified items; main agent re-ran all |
+| User check 2 | Waiting for the user (screenshots in a temp dir) |
