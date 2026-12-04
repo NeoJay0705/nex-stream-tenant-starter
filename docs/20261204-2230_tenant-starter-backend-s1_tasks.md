@@ -22,4 +22,11 @@ Order: T1 ∥ T2 → T3 → T4a → T4b → T7; T5 and T6 after T1, alongside T3
 
 | Task | State |
 |---|---|
-| — | Not started |
+| T1 | Done (`780895e`): Redocly lint clean, mock 109 tests, web unit 64, Flutter 235 host tests (main agent re-ran all; 9 operations carry the 503). `429` also added on `/features` (Redocly `operation-4xx-response` rule; consistent with the other public routes) |
+| T2 | Done (`eed23ef`): fake 64 tests (BA2); main agent smoke: create, publish, `ffprobe` of the playlist (`hls`, CORS `*`), terminate → playlist 404, fault → 503, no key → 401, 429 with `Retry-After` after the burst of 20; problem shape equals S1 `problem.rs`. Main agent fix: `fake-saas/.prettierignore` and root `.prettierignore` exclude `media/` (root `pnpm lint` read the generated segments) |
+| T3 | Done (`e7f6509`): backend 43 tests (testcontainers); main agent re-ran root lint, typecheck, tests and a live smoke (compose, signup → Mailpit mail → verify 204, reuse 400, cookie attributes, `features` false, replay route 404, no password or bearer in logs). Open for T4a: `SAAS_API_KEY` in `backend/.env.example` differs from the fake's default key |
+| T5 | Done (`6e7cd58`): new `features-off.spec.ts` (5 tests); main agent re-ran the full web E2E: 119 passed (the agent's one failure in `settings.spec.ts:57` did not repeat) |
+| T6 | Done (`89b22ad`): 17 new widget tests; main agent re-ran analyze, format and `flutter test`: 282 passed (46 preview tests skipped as before). Flutter also hides the replay state badge in Recent broadcasts; the web keeps the badge without a link (no effect against the backend, whose `replay` is always null) |
+| T4a | Done (`4b101a4`): backend 84 tests (BA4); main agent re-ran root checks and a smoke: creation → `offline`, fault → stream key and delete 503 with the account kept, delete → fake refuses the key, no keys in logs |
+| T4b | Done (`a391cb9`): backend 126 tests (BA5, rest of BA3, BA6 live half, seed), pending operation list empty. It also fixed a T4a test that only passed with a local `backend/.env`. Main agent smoke: seed → 4 live in 1 s, `ffprobe` of the SaaS playback URL, heartbeat → count 1, no warnings in logs. Design BD9 wording corrected: a locally ended broadcast keeps its local end time |
+| T7 | Done: `pnpm test:e2e:backend` 5 passed twice by the agent and once by the main agent (54 s); mock E2E 119 passed; root README "Run against the backend" |
