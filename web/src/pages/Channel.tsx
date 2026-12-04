@@ -7,9 +7,11 @@ import { useHeartbeat } from '../api/heartbeat';
 import type { PublicChannel } from '../api/types';
 import { useChannelTitle } from '../components/ChannelCard';
 import { Avatar, Cover } from '../components/Cover';
-import { HlsVideo } from '../components/HlsVideo';
+import { HlsVideo, type PlayerHandle } from '../components/HlsVideo';
 import { LockIcon, SignalOffIcon, Spinner } from '../components/Icons';
 import { LiveBadge } from '../components/LiveBadge';
+import { ReplaysSection } from '../components/ReplaysSection';
+import { RewindBar } from '../components/RewindBar';
 import { ViewerCount } from '../components/ViewerCount';
 import { Skeleton } from '../components/ui';
 import { NotFound } from './NotFound';
@@ -100,6 +102,7 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
   const { t } = useTranslation();
   const title = useChannelTitle()(channel);
   const [playing, setPlaying] = useState(false);
+  const [player, setPlayer] = useState<PlayerHandle | null>(null);
   // D9: heartbeats only while the channel page's player is actually playing.
   useHeartbeat(channel.handle, playing);
 
@@ -143,6 +146,8 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
             controls
             label={t('channelPlayerLabel')}
             onPlayingChange={setPlaying}
+            rewind={channel.rewind}
+            onHandle={setPlayer}
             testId="channel-video"
             className="size-full bg-black object-contain"
           />
@@ -174,6 +179,9 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
         )}
       </Stage>
 
+      {/* E8: only for a recorded live stream; heartbeats keep running while rewound (Q7). */}
+      {showVideo && channel.rewind && <RewindBar handle={player} />}
+
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar handle={channel.handle} displayName={channel.display_name} size="lg" />
@@ -196,6 +204,8 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
           {playable && <ViewerCount count={channel.viewer_count} className="text-base" />}
         </div>
       </div>
+
+      <ReplaysSection channel={channel} />
     </div>
   );
 }

@@ -7,3 +7,5 @@ export type CreatorChannel = components['schemas']['CreatorChannel'];
 export type QualityMode = components['schemas']['QualityMode'];
 export type Broadcast = components['schemas']['Broadcast'];
 export type AdminUser = components['schemas']['AdminUser'];
+export type Replay = components['schemas']['Replay'];
+export type ReplayState = components['schemas']['ReplayState'];

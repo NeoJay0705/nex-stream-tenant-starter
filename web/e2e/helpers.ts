@@ -152,3 +152,39 @@ export async function setChannelDisabled(handle: string, disabled: boolean): Pro
   expect(res.ok(), `operator ${disabled ? 'disable' : 'enable'} ${handle}`).toBe(true);
   await operator.dispose();
 }
+
+/** Advances the mock clock (replay lifecycle, heartbeat window, DVR window). */
+export async function advanceClock(request: APIRequestContext, secs: number): Promise<void> {
+  const res = await request.post(`${MOCK}/dev/clock`, { data: { advance_secs: secs } });
+  expect(res.ok(), `advance clock by ${secs} s`).toBe(true);
+}
+
+export async function devReplays(request: APIRequestContext) {
+  const res = await request.get(`${MOCK}/dev/replays`);
+  return (await res.json()) as { id: string; handle: string; state: string }[];
+}
+
+export async function setReplayState(
+  request: APIRequestContext,
+  id: string,
+  state: 'ready' | 'failed',
+): Promise<void> {
+  const res = await request.post(`${MOCK}/dev/replays/${id}/state`, { data: { state } });
+  expect(res.ok(), `replay ${id} → ${state}`).toBe(true);
+}
+
+/**
+ * Makes one new replay of `handle` (which must record): live, 4 s of mock time, offline. The replay
+ * starts `processing`. Returns its id.
+ */
+export async function makeReplay(request: APIRequestContext, handle: string): Promise<string> {
+  const before = new Set((await devReplays(request)).map((r) => r.id));
+  await setState(request, handle, 'live');
+  await advanceClock(request, 4);
+  await setState(request, handle, 'offline');
+  const created = (await devReplays(request)).filter(
+    (r) => r.handle === handle && !before.has(r.id),
+  );
+  expect(created, `a new replay of ${handle}`).toHaveLength(1);
+  return (created[0] as { id: string }).id;
+}

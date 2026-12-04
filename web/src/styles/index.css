@@ -173,6 +173,48 @@
     @apply border-danger;
   }
 
+  /* ---- rewind seek bar (`--pct` = filled share, set inline) ---- */
+  .seek {
+    appearance: none;
+    background: transparent;
+  }
+  .seek::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      var(--nx-color-accent-to) var(--pct, 0%),
+      rgb(255 255 255 / 0.16) var(--pct, 0%)
+    );
+  }
+  .seek::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -5px;
+    border-radius: 9999px;
+    border: 2px solid var(--nx-color-accent-to);
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+  }
+  .seek::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.16);
+  }
+  .seek::-moz-range-progress {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--nx-color-accent-to);
+  }
+  .seek::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    border: 2px solid var(--nx-color-accent-to);
+    background: #fff;
+  }
+
   /* ---- LIVE pill ---- */
   .live-pill {
     @apply inline-flex items-center gap-1.5 rounded-full bg-live px-2.5 py-1 text-xs leading-none font-bold tracking-wide text-white uppercase;

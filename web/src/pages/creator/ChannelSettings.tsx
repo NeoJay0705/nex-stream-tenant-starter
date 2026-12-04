@@ -248,6 +248,50 @@ function QualityForm({ channel }: { channel: CreatorChannel }) {
   );
 }
 
+/** Q2: record broadcasts as replays. A switch applies at once; it affects the next broadcast only. */
+function SaveReplaysSwitch({ channel }: { channel: CreatorChannel }) {
+  const { t } = useTranslation();
+  const store = useUpdateChannel();
+  const save = useMutation({
+    mutationFn: (value: boolean) =>
+      call(api.PATCH('/me/channel', { body: { save_replays: value } })),
+    onSuccess: store,
+  });
+  const on = channel.save_replays;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-4">
+        <span id="save-replays-label" className="min-w-0 font-semibold">
+          {t('chSaveReplaysLabel')}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-labelledby="save-replays-label"
+          aria-describedby="save-replays-note"
+          data-testid="save-replays-switch"
+          disabled={save.isPending}
+          onClick={() => save.mutate(!on)}
+          className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition-colors disabled:cursor-wait disabled:opacity-60 ${
+            on ? 'border-accent-to bg-accent-to' : 'border-line-strong bg-white/10'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${
+              on ? 'translate-x-5' : ''
+            }`}
+          />
+        </button>
+      </div>
+      <p id="save-replays-note" className="text-sm break-words text-muted">
+        {t('chSaveReplaysNote')}
+      </p>
+      {save.error && <Alert tone="error">{errorMessage(t, save.error)}</Alert>}
+    </div>
+  );
+}
+
 export function ChannelSettings({ me }: { me: Me }) {
   const { t } = useTranslation();
   return (
@@ -271,6 +315,13 @@ export function ChannelSettings({ me }: { me: Me }) {
               testId="settings-quality"
             >
               <QualityForm key={me.id} channel={channel} />
+            </Section>
+            <Section
+              title={t('chReplaysSection')}
+              help={t('chReplaysHelp')}
+              testId="settings-replays"
+            >
+              <SaveReplaysSwitch channel={channel} />
             </Section>
           </>
         )}

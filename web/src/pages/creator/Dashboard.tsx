@@ -14,6 +14,7 @@ import {
   CreatorShell,
   formatDuration,
   MY_CHANNEL_KEY,
+  REPLAY_TONE,
   ServerUrlRow,
   StreamKeyRow,
   useNow,
@@ -175,7 +176,14 @@ function ServerUrlChanged({ url }: { url: string }) {
   );
 }
 
-function BroadcastRow({ b, now }: { b: Broadcast; now: number }) {
+/** Q3: ready → the replay page; processing / failed → creator Replays; no replay → no link. */
+function replayTarget(b: Broadcast, handle: string | null): string | null {
+  if (!b.replay) return null;
+  if (b.replay.state === 'ready') return handle ? `/@${handle}/replays/${b.replay.id}` : null;
+  return '/creator/replays';
+}
+
+function BroadcastRow({ b, now, handle }: { b: Broadcast; now: number; handle: string | null }) {
   const { t } = useTranslation();
   const { locale } = useLanguage();
   const start = Date.parse(b.started_at);
@@ -188,12 +196,9 @@ function BroadcastRow({ b, now }: { b: Broadcast; now: number }) {
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
     start,
   );
-  return (
-    <li
-      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3"
-      data-testid="recent-broadcast"
-      data-state={b.state}
-    >
+  const to = replayTarget(b, handle);
+  const content = (
+    <>
       <span className="min-w-0 font-medium break-words">{date}</span>
       <span className="flex items-center gap-3 text-sm text-muted">
         <span className="font-mono tabular-nums" data-testid="recent-broadcast-duration">
@@ -206,12 +211,43 @@ function BroadcastRow({ b, now }: { b: Broadcast; now: number }) {
         >
           {label}
         </span>
+        {b.replay && (
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${REPLAY_TONE[b.replay.state]}`}
+            data-testid="recent-broadcast-replay"
+            data-replay-state={b.replay.state}
+          >
+            {t(
+              b.replay.state === 'ready'
+                ? 'creatorRecentWatch'
+                : b.replay.state === 'processing'
+                  ? 'replayStateProcessing'
+                  : 'replayStateFailed',
+            )}
+          </span>
+        )}
       </span>
+    </>
+  );
+  const row = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3';
+  return (
+    <li data-testid="recent-broadcast" data-state={b.state} data-replay={b.replay?.state ?? 'none'}>
+      {to ? (
+        <Link
+          to={to}
+          className={`${row} -mx-2 rounded-md px-2 hover:bg-white/[0.05]`}
+          data-testid="recent-broadcast-link"
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className={row}>{content}</div>
+      )}
     </li>
   );
 }
 
-function RecentBroadcasts({ items }: { items: Broadcast[] }) {
+function RecentBroadcasts({ items, handle }: { items: Broadcast[]; handle: string | null }) {
   const { t } = useTranslation();
   const open = items.some((b) => b.ended_at === null);
   const now = useNow(open);
@@ -225,7 +261,7 @@ function RecentBroadcasts({ items }: { items: Broadcast[] }) {
       ) : (
         <ul className="divide-y divide-line">
           {items.slice(0, 10).map((b) => (
-            <BroadcastRow key={b.started_at} b={b} now={now} />
+            <BroadcastRow key={b.started_at} b={b} now={now} handle={handle} />
           ))}
         </ul>
       )}
@@ -266,7 +302,7 @@ function DashboardBody({ channel, me }: { channel: CreatorChannel; me: Me }) {
           {t('creatorNavGuide')}
         </Link>
       </div>
-      <RecentBroadcasts items={channel.recent_broadcasts} />
+      <RecentBroadcasts items={channel.recent_broadcasts} handle={me.handle} />
     </div>
   );
 }

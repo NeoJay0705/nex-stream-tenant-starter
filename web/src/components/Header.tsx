@@ -8,6 +8,7 @@ import { LOCALES, type Locale } from '../i18n/locale';
 import { Avatar } from './Cover';
 import { ChevronIcon } from './Icons';
 import { Logo } from './Logo';
+import { SearchBox } from './SearchBox';
 import { Skeleton } from './ui';
 
 const LOCALE_LABEL: Record<Locale, string> = { 'zh-TW': '中文', en: 'EN' };
@@ -133,9 +134,16 @@ export function Header() {
   const me = useMe();
   return (
     <header className="glass-header">
-      <div className="container-page flex h-16 items-center justify-between gap-3">
-        <Logo />
-        <nav aria-label={t('navMainNav')} className="flex items-center gap-2 sm:gap-3">
+      <div className="container-page flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 sm:min-h-16 sm:flex-nowrap sm:py-0">
+        <div className="order-1 shrink-0">
+          <Logo />
+        </div>
+        {/* Own row below 640 px so it fits at 360 px; between logo and navigation from 640 px. */}
+        <SearchBox className="order-3 w-full sm:order-2 sm:mx-auto sm:max-w-md sm:flex-1" />
+        <nav
+          aria-label={t('navMainNav')}
+          className="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:gap-3"
+        >
           <LanguageSwitch />
           {me.isPending ? (
             <Skeleton className="h-9 w-14 rounded-full" />

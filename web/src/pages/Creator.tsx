@@ -6,10 +6,11 @@ import { AuthCard } from './AuthCard';
 import { ChannelSettings } from './creator/ChannelSettings';
 import { Dashboard } from './creator/Dashboard';
 import { Guide } from './creator/Guide';
+import { Replays } from './creator/Replays';
 import { NotFound } from './NotFound';
 import { ResendVerification } from './VerifyEmail';
 
-/** `/creator/*`: the verify prompt for unverified users, else dashboard, settings and guide. */
+/** `/creator/*`: the verify prompt for unverified users, else dashboard, settings, replays and guide. */
 export function Creator({ me }: { me: Me }) {
   const { t } = useTranslation();
   if (!me.email_verified) {
@@ -28,6 +29,7 @@ export function Creator({ me }: { me: Me }) {
     <Routes>
       <Route index element={<Dashboard me={me} />} />
       <Route path="settings" element={<ChannelSettings me={me} />} />
+      <Route path="replays" element={<Replays />} />
       <Route path="guide" element={<Guide />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

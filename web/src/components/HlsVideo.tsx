@@ -3,6 +3,17 @@ import type Hls from 'hls.js';
 
 export type AutoPlay = 'muted' | 'sound-then-muted' | false;
 
+/** What the rewind bar (E8) needs from the player. */
+export interface PlayerHandle {
+  video: HTMLVideoElement;
+  /** Live edge in media time: `hls.liveSyncPosition`, or the end of `seekable` (native HLS). */
+  liveEdge: () => number | null;
+  /** Seeks to a media time (inside `video.seekable`). */
+  seekTo: (time: number) => void;
+  /** Seeks to the live edge and plays. */
+  goLive: () => void;
+}
+
 interface HlsVideoProps {
   src: string;
   autoPlay: AutoPlay;
@@ -12,6 +23,13 @@ interface HlsVideoProps {
   /** Fires when playback starts or stops (drives the heartbeat). */
   onPlayingChange?: (playing: boolean) => void;
   testId?: string;
+  /**
+   * E8: rewind-capable live stream. hls.js then reports `duration = Infinity`, so `video.seekable`
+   * is the sliding DVR window (by default it would be `[0, duration]`).
+   */
+  rewind?: boolean;
+  /** Receives the player handle once the video element exists, and `null` on teardown. */
+  onHandle?: (handle: PlayerHandle | null) => void;
 }
 
 // Safari plays HLS natively (and its MSE support is partial); elsewhere hls.js is used.
@@ -27,12 +45,16 @@ export function HlsVideo({
   className = '',
   onPlayingChange,
   testId,
+  rewind = false,
+  onHandle,
 }: HlsVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
   const [blocked, setBlocked] = useState(false);
   const cbRef = useRef(onPlayingChange);
+  const handleRef = useRef(onHandle);
   useEffect(() => {
     cbRef.current = onPlayingChange;
+    handleRef.current = onHandle;
   });
 
   useEffect(() => {
@@ -40,6 +62,25 @@ export function HlsVideo({
     if (!video) return;
     let cancelled = false;
     let hls: Hls | undefined;
+
+    const seekableEnd = () =>
+      video.seekable.length > 0 ? video.seekable.end(video.seekable.length - 1) : null;
+    const liveEdge = () => {
+      const sync = hls?.liveSyncPosition;
+      return typeof sync === 'number' && Number.isFinite(sync) ? sync : seekableEnd();
+    };
+    handleRef.current?.({
+      video,
+      liveEdge,
+      seekTo: (time) => {
+        video.currentTime = time;
+      },
+      goLive: () => {
+        const edge = liveEdge();
+        if (edge !== null) video.currentTime = edge;
+        void video.play().catch(() => undefined);
+      },
+    });
 
     const startPlayback = () => {
       if (!autoPlay) return;
@@ -59,7 +100,7 @@ export function HlsVideo({
       if (native && (isSafari() || !HlsLib.isSupported())) {
         video.src = src;
       } else if (HlsLib.isSupported()) {
-        const instance = new HlsLib({ lowLatencyMode: true });
+        const instance = new HlsLib({ lowLatencyMode: true, liveDurationInfinity: rewind });
         hls = instance;
         instance.on(HlsLib.Events.ERROR, (_e, data) => {
           if (!data.fatal) return;
@@ -75,12 +116,13 @@ export function HlsVideo({
 
     return () => {
       cancelled = true;
+      handleRef.current?.(null);
       cbRef.current?.(false);
       hls?.destroy();
       video.removeAttribute('src');
       video.load();
     };
-  }, [src, autoPlay]);
+  }, [src, autoPlay, rewind]);
 
   return (
     <video

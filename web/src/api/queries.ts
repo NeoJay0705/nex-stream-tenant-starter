@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from './client';
 import { ApiError, call } from './errors';
-import type { CreatorChannel, Me, PublicChannel } from './types';
+import type { CreatorChannel, Me, PublicChannel, Replay } from './types';
 
 /** D8: polling interval of home and channel page. */
 export const POLL_MS = 5000;
@@ -53,3 +53,61 @@ export function useMyChannel() {
 export function fetchStreamKey(): Promise<string> {
   return call(api.GET('/me/channel/stream-key')).then((r) => r.stream_key);
 }
+
+/** Search needs at least this many characters after trimming (Q16); shorter input sends no request. */
+export const SEARCH_MIN = 2;
+export const SEARCH_MAX = 50;
+
+export function useSearch(q: string) {
+  const text = q.trim();
+  return useQuery<PublicChannel[]>({
+    queryKey: ['search', text],
+    queryFn: async () =>
+      (await call(api.GET('/search/channels', { params: { query: { q: text } } }))).data,
+    enabled: [...text].length >= SEARCH_MIN,
+    retry: false,
+  });
+}
+
+/** Ready replays of a channel, newest first, 20 per page ("load more"). */
+export function useChannelReplays(handle: string) {
+  return useInfiniteQuery({
+    queryKey: ['replays', handle],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      call(
+        api.GET('/channels/{handle}/replays', {
+          params: { path: { handle }, query: pageParam ? { cursor: pageParam } : {} },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    select: (d) => d.pages.flatMap((p) => p.data),
+  });
+}
+
+export function useReplay(id: string) {
+  return useQuery<Replay>({
+    queryKey: ['replay', id],
+    queryFn: () => call(api.GET('/replays/{id}', { params: { path: { id } } })),
+    retry: (count, e) => !(e instanceof ApiError && e.status === 404) && count < 2,
+  });
+}
+
+/** The signed-in creator's replays in all states; polled so processing turns ready (D8). */
+export function useMyReplays() {
+  return useInfiniteQuery({
+    queryKey: MY_REPLAYS_KEY,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      call(
+        api.GET('/me/channel/replays', {
+          params: { query: pageParam ? { cursor: pageParam } : {} },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    select: (d) => d.pages.flatMap((p) => p.data),
+    refetchInterval: POLL_MS,
+  });
+}
+
+export const MY_REPLAYS_KEY = ['myReplays'] as const;

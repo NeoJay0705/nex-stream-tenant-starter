@@ -5,13 +5,20 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { call, errorMessage } from '../../api/errors';
 import { fetchStreamKey, useMyChannel } from '../../api/queries';
-import type { CreatorChannel } from '../../api/types';
+import type { CreatorChannel, ReplayState } from '../../api/types';
 import { CopyButton } from '../../components/CopyButton';
 import { Alert, Button, Modal, Skeleton } from '../../components/ui';
 
 export const MY_CHANNEL_KEY = ['myChannel'] as const;
 const STREAM_KEY = ['streamKey'] as const;
 const MASK = '••••••••••••••••••••';
+
+/** Badge tones of the replay states (dashboard rows and the Replays screen). */
+export const REPLAY_TONE: Record<ReplayState, string> = {
+  ready: 'border-success/50 text-success',
+  processing: 'border-warning/50 text-warning',
+  failed: 'border-danger/50 text-danger',
+};
 
 /** Re-renders every second while `active` (live duration). */
 export function useNow(active: boolean): number {
@@ -67,6 +74,9 @@ export function CreatorShell({
         </NavLink>
         <NavLink to="/creator/settings" className={tab} data-testid="creator-nav-settings">
           {t('creatorNavSettings')}
+        </NavLink>
+        <NavLink to="/creator/replays" className={tab} data-testid="creator-nav-replays">
+          {t('creatorNavReplays')}
         </NavLink>
         <NavLink to="/creator/guide" className={tab} data-testid="creator-nav-guide">
           {t('creatorNavGuide')}
