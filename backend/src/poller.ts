@@ -2,7 +2,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/index.js';
 import { startLoop, type Loop } from './loop.js';
-import { lockChannel } from './routes/saas-actions.js';
+import { effectivelyDisabled, lockChannel, readUser } from './routes/saas-actions.js';
 import { SaasError, type SaasBroadcast, type SaasClient } from './saas/index.js';
 
 /** What the poller needs (a subset of `Deps`, plus a logger). */
@@ -145,10 +145,29 @@ async function storeReported(
       .where('saas_broadcast_id', '=', reported.id)
       .executeTakeFirst();
     let b = reported;
-    if (existing?.state === 'ended') {
-      // Ended locally (BD9) while the list says open. The list may predate the action, so ask
-      // again: what the SaaS answers now is what is stored.
-      b = await saas.getBroadcast(reported.id);
+    // The list may predate an action of ours (BD9): when the stored state and the list disagree
+    // in a way an action explains, ask again and store what the SaaS answers now.
+    //  - the row was ended locally while the list says open;
+    //  - the row is not stored yet but the channel is disabled or its owner suspended: the
+    //    disable/suspend ended nothing here because the row did not exist.
+    let recheck = existing?.state === 'ended';
+    if (!existing) {
+      const owner = await readUser(trx, userId);
+      recheck = effectivelyDisabled(channel, owner);
+    }
+    if (recheck) {
+      let fresh: SaasBroadcast | null;
+      try {
+        fresh = await saas.getBroadcast(reported.id);
+      } catch (err) {
+        // Gone: nothing to insert, and a locally ended row stays as it is.
+        if (!(err instanceof SaasError && err.status === 404)) throw err;
+        fresh = null;
+      }
+      if (!fresh) return;
+      // Ended on both sides: the stored row (and its local `ended_at`, BD9) is kept.
+      if (existing && fresh.status === 'ended') return;
+      b = fresh;
     }
     const now = new Date(clock());
     const startedAt = toDate(b.started_at ?? b.created_at, now);

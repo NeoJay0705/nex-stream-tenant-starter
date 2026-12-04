@@ -16,7 +16,7 @@ import {
 import { setupRateLimit } from './rate-limit.js';
 import { MAX_COVER_BYTES, registerCoverRoute } from './routes/covers.js';
 import { ViewerTracker } from './viewers.js';
-import { alwaysNotFound, defaultHandlers, pendingOperations } from './routes/index.js';
+import { alwaysNotFound, defaultHandlers } from './routes/index.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -54,17 +54,13 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   const exercised = new Set<string>();
   const impls: Handlers = { ...defaultHandlers, ...options.handlerOverrides };
 
-  const pending = new Set(pendingOperations);
-  const missing = contract.operations.filter(
-    (op) => !(op.operationId in impls) && !pending.has(op.operationId),
-  );
+  const missing = contract.operations.filter((op) => !(op.operationId in impls));
   const extra = Object.keys(impls).filter(
     (id) => !contract.operations.some((op) => op.operationId === id),
   );
-  const both = [...pending].filter((id) => id in impls);
-  if (missing.length > 0 || extra.length > 0 || both.length > 0) {
+  if (missing.length > 0 || extra.length > 0) {
     throw new Error(
-      `Handlers and contract differ. Missing: [${missing.map((o) => o.operationId).join(', ')}] extra: [${extra.join(', ')}] implemented but pending: [${both.join(', ')}]`,
+      `Handlers and contract differ. Missing: [${missing.map((o) => o.operationId).join(', ')}] extra: [${extra.join(', ')}]`,
     );
   }
 
@@ -142,8 +138,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
     app.addHook('onSend', (req, reply, payload, done) => {
       const operationId = req.routeOptions.config.operationId;
       const op = operationId ? opsById.get(operationId) : undefined;
-      // 429 comes from the rate limiter and is declared on some operations only.
-      if (!op || reply.statusCode === 500 || reply.statusCode === 429) {
+      if (!op || reply.statusCode === 500) {
         done(null, payload);
         return;
       }
@@ -176,11 +171,13 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
       method: op.method,
       url: `${contract.basePath}${op.routePath}`,
       config: { operationId: op.operationId },
-      onRequest: op.path.startsWith('/auth/')
-        ? authLimit
-        : op.operationId === 'listLiveChannels'
-          ? liveLimit
-          : undefined,
+      // Logout declares no 429 in the contract, so it is not limited (K10 protects the others).
+      onRequest:
+        op.path.startsWith('/auth/') && op.operationId !== 'logout'
+          ? authLimit
+          : op.operationId === 'listLiveChannels'
+            ? liveLimit
+            : undefined,
       handler: async (req, reply) => {
         const baseCtx = {
           app: ctxApp,

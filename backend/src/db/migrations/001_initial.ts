@@ -48,7 +48,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
     .addColumn('title', 'text')
     .addColumn('cover_id', 'uuid')
     .addColumn('quality_mode', 'text', (c) => c.notNull().defaultTo('source_only'))
-    .addColumn('save_replays', 'boolean', (c) => c.notNull().defaultTo(false))
+    .addColumn('save_replays', 'boolean', (c) => c.notNull().defaultTo(true))
     .addColumn('disabled', 'boolean', (c) => c.notNull().defaultTo(false))
     .addColumn('saas_live_stream_id', 'text')
     .addColumn('ingest_url', 'text')

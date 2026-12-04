@@ -13,11 +13,12 @@ const consoleLog = {
 };
 
 async function main(): Promise<number> {
+  // The dotenv file may set NODE_ENV, so it is read before the check.
+  loadDotEnv();
   if (process.env.NODE_ENV === 'production') {
     console.error('seed is for development only: refusing to run with NODE_ENV=production.');
     return 2;
   }
-  loadDotEnv();
   const config = loadConfig();
   const controlUrl = process.env.FAKE_SAAS_CONTROL_URL?.trim() || undefined;
   if (controlUrl) {

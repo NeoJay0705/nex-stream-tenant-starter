@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mergeSearchRows } from '../src/routes/public.js';
 import { newId } from '../src/tokens.js';
 import { createTestDb, makeServer, PASSWORD, type TestDb, type TestServer } from './helpers.js';
 
@@ -333,6 +334,21 @@ describe('disabled and suspended channels', () => {
 });
 
 describe('GET /v1/search/channels', () => {
+  it('merging the two queries keeps a channel found by both once, as the on-air row (N3)', () => {
+    const onAir: { user_id: string; open_state: string | null }[] = [
+      { user_id: 'a', open_state: 'live' },
+    ];
+    const rest = [
+      { user_id: 'a', open_state: null }, // went on air between the queries
+      { user_id: 'b', open_state: null },
+    ];
+    expect(mergeSearchRows(onAir, rest)).toEqual([
+      { user_id: 'a', open_state: 'live' },
+      { user_id: 'b', open_state: null },
+    ]);
+    expect(mergeSearchRows([], rest)).toEqual(rest);
+  });
+
   it('matches handle, display name and stored title, case-insensitively, after a trim', async () => {
     await creator('aurora', { displayName: 'Aurora Vale', title: 'Northern lights' });
     await creator('pixel_pete', { displayName: 'Pixel Pete', title: 'Speedrun practice' });

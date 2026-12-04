@@ -286,6 +286,8 @@ export const accountHandlers = {
   // ---- Operator ----
   async searchUsers(ctx) {
     const q = String(ctx.query.q).trim().toLowerCase();
+    // Stored text has no NUL, so nothing can match (and Postgres would refuse the parameter).
+    if (q.includes('\u0000')) return ok({ data: [], next_cursor: null });
     const rows = await ctx.app.db
       .selectFrom('users')
       .leftJoin('channels', 'channels.user_id', 'users.id')

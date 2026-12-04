@@ -76,6 +76,17 @@ describe('seed (BD16, K8)', () => {
     expect(broadcasts).toHaveLength(4); // publishing twice joined the open broadcast
   });
 
+  it('stores save_replays like the mock seed: true, except lofi_luna (N1)', async () => {
+    await seed({});
+    const rows = await testDb.db
+      .selectFrom('channels')
+      .innerJoin('users', 'users.id', 'channels.user_id')
+      .select(['users.handle', 'channels.save_replays'])
+      .execute();
+    expect(rows).toHaveLength(9);
+    for (const r of rows) expect(r.save_replays).toBe(r.handle !== 'lofi_luna');
+  });
+
   it('makes the accounts of the mock seed: names, titles, roles and verification', async () => {
     await seed();
     const op = await s.login('operator@example.com', DEMO_PASSWORD);

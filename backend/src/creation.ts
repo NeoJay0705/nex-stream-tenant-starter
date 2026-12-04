@@ -28,7 +28,7 @@ export async function insertPreparingChannel(
     .values({
       user_id: userId,
       title: extra.title ?? null,
-      save_replays: extra.save_replays ?? false,
+      save_replays: extra.save_replays ?? true,
       cover_id: null,
       saas_live_stream_id: null,
       ingest_url: null,

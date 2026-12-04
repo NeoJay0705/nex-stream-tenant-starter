@@ -111,6 +111,19 @@ function byListOrder(a: View, b: View): number {
   return cmp(a.handle, b.handle);
 }
 
+/**
+ * Joins the two search queries. A channel that went on air between them is in both: it is kept
+ * once, as the first (on-air) row.
+ */
+export function mergeSearchRows<T extends { user_id: string }>(onAir: T[], rest: T[]): T[] {
+  const seen = new Set<string>();
+  return [...onAir, ...rest].filter((r) => {
+    if (seen.has(r.user_id)) return false;
+    seen.add(r.user_id);
+    return true;
+  });
+}
+
 /** Escapes `%`, `_` and `\` so `q` is matched literally by `ILIKE` (handles contain `_`). */
 export function escapeLike(q: string): string {
   return q.replace(/[\\%_]/g, '\\$&');
@@ -178,7 +191,7 @@ export const publicHandlers = {
       .orderBy(sql`users.handle collate "C"`)
       .limit(LIST_LIMIT)
       .execute();
-    const data = [...onAir, ...rest]
+    const data = mergeSearchRows(onAir, rest)
       .map((r) => publicView(asRow(r), ctx.app.viewers))
       .sort(byListOrder)
       .slice(0, LIST_LIMIT);

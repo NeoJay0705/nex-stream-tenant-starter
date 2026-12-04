@@ -45,11 +45,25 @@ describe('rate limit on /v1/auth/* (BD13)', () => {
     for (const route of routes) {
       expect((await s.call('POST', route, { body: {} })).status, route).toBe(429);
     }
-    // logout has no 429 in the contract, but the limit still applies and is not turned into a 500
-    expect((await s.call('POST', '/v1/auth/logout')).status).toBe(429);
+    // resend-verification is limited too (it declares the 429)
+    expect((await s.call('POST', '/v1/auth/resend-verification')).status).toBe(429);
     // /me and /features are not under /v1/auth
     expect((await s.call('GET', '/v1/features')).status).toBe(200);
     expect((await s.call('GET', '/v1/me')).status).toBe(401);
+    await s.app.close();
+  });
+});
+
+describe('logout is not rate limited (N2)', () => {
+  it('logout declares no 429: it answers 401 however many requests came before', async () => {
+    const s = await makeServer(testDb, { rateLimitAuthPerMinute: 2 });
+    for (let i = 0; i < 5; i++) {
+      expect((await s.call('POST', '/v1/auth/logout')).status, `logout ${i}`).toBe(401);
+    }
+    // and it does not use up the auth bucket
+    expect((await s.call('POST', '/v1/auth/login', { body: {} })).status).toBe(400);
+    expect((await s.call('POST', '/v1/auth/login', { body: {} })).status).toBe(400);
+    expect((await s.call('POST', '/v1/auth/login', { body: {} })).status).toBe(429);
     await s.app.close();
   });
 });

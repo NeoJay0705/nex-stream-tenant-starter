@@ -363,6 +363,22 @@ describe('sessions', () => {
 });
 
 describe('operator rules', () => {
+  it('a NUL in the user search is an empty list (N10)', async () => {
+    const op = await s.newOperator();
+    const search = await s.call('GET', `${V1}/admin/users?q=a%00b`, { token: op });
+    expect(search.status).toBe(200);
+    expect(search.body).toEqual({ data: [], next_cursor: null });
+  });
+
+  it('a NUL in the handle of disable/enable is a 404 (N10)', async () => {
+    const op = await s.newOperator('nul_ops');
+    for (const action of ['disable', 'enable']) {
+      const res = await s.call('POST', `${V1}/admin/channels/a%00b/${action}`, { token: op });
+      expect(res.status, action).toBe(404);
+      expect(res.body).toMatchObject({ status: 404, code: 'not_found' });
+    }
+  });
+
   it('/admin/users is 403 for a normal user and 401 without a session', async () => {
     const { token } = await s.newUser('plain_user');
     const url = `${V1}/admin/users?q=plain_user`;

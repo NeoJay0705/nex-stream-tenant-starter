@@ -189,7 +189,7 @@ It refuses an email that already exists (exit code 1). The database must be reac
 - `src/routes/`: handlers by `operationId`: `accounts.ts`, `creator.ts` (`/me/channel*`), `covers.ts`
   (cover upload and `/media/covers/{id}`), `public.ts` (live list, channel, search, heartbeat),
   `admin.ts` (operator actions), `saas-actions.ts` (row lock and SaaS-call helpers), `unavailable.ts`
-  (always-404). Every operation of the contract has a handler (`pendingOperations` is empty).
+  (always-404). Every operation of the contract has a handler (start-up refuses to run otherwise).
 - `src/saas/`: the S1 client (`client.ts`, `types.ts`, `errors.ts`); `src/creation.ts`: the creation job;
   `src/poller.ts`: the live-state poller; `src/loop.ts`: the shared loop runner; `src/viewers.ts`:
   the viewer counts; `src/seed.ts`: the demo data.

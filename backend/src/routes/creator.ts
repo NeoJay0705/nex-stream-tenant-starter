@@ -51,8 +51,9 @@ export async function creatorChannelView(db: Db, userId: string) {
       .executeTakeFirst()) ?? null;
 
   let status: 'disabled' | 'preparing' | 'live' | 'reconnecting' | 'offline';
-  if (effectivelyDisabled(channel, user)) status = 'disabled';
-  else if (channel.saas_live_stream_id === null) status = 'preparing';
+  // As the mock: `preparing` is checked before `disabled`.
+  if (channel.saas_live_stream_id === null) status = 'preparing';
+  else if (effectivelyDisabled(channel, user)) status = 'disabled';
   else if (open?.state === 'live') status = 'live';
   else if (open?.state === 'interrupted') status = 'reconnecting';
   else status = 'offline';
@@ -65,7 +66,11 @@ export async function creatorChannelView(db: Db, userId: string) {
     save_replays: channel.save_replays,
     server_url: channel.saas_live_stream_id === null ? null : channel.ingest_url,
     server_url_changed: channel.server_url_changed,
-    current_broadcast_started_at: open ? open.started_at.toISOString() : null,
+    // The mock has no open broadcast on a disabled channel: only while live or reconnecting.
+    current_broadcast_started_at:
+      open && (status === 'live' || status === 'reconnecting')
+        ? open.started_at.toISOString()
+        : null,
     recent_broadcasts: recent.map((b) => ({
       started_at: b.started_at.toISOString(),
       ended_at: b.ended_at ? b.ended_at.toISOString() : null,

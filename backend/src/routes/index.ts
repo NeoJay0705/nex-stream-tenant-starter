@@ -18,9 +18,3 @@ export const defaultHandlers: Handlers = {
 
 /** Operations that always answer 404 before authentication and validation. */
 export const alwaysNotFound: ReadonlySet<string> = new Set(unavailableOperations);
-
-/**
- * Contract operations that are not implemented: none. The start-up check refuses to run when a
- * contract operation has neither a handler nor an entry here.
- */
-export const pendingOperations: readonly string[] = [];

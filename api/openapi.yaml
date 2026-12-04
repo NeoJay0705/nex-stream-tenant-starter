@@ -3,8 +3,8 @@ info:
   title: Tenant starter API
   version: 1.0.0
   description: |
-    Contract of the tenant starter backend. The mock server implements it in iteration 1;
-    the real backend replaces the mock later with no client change.
+    Contract of the tenant starter backend. The mock server and the starter backend both
+    implement it; `GET /features` tells whether the SaaS-backed replays, rewind and chat exist.
 
     Conventions:
     - Base path `/v1`, JSON bodies (except the cover upload).

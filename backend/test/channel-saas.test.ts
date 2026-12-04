@@ -118,7 +118,7 @@ describe('creation job', () => {
       server_url_changed: false,
       current_broadcast_started_at: null,
       recent_broadcasts: [],
-      save_replays: false,
+      save_replays: true,
     });
     const id = await streamIdOf(userId);
     const stream = (await custom.fake.v1('GET', `/live-streams/${id}`)).body;
@@ -226,7 +226,8 @@ describe('creation job', () => {
     expect(await s.runCreation()).toBe(0);
     expect(await streamIdOf(aId)).toBeNull();
     expect(await streamIdOf(bId)).toBeNull();
-    expect((await channelOf(a.token)).body.status).toBe('disabled');
+    // As the mock: preparing is reported before disabled (N4)
+    expect((await channelOf(a.token)).body.status).toBe('preparing');
     // A suspended user has no session; the row is also untouched (no attempt was made).
     const untouched = await testDb.db.selectFrom('channels').select('create_attempts').execute();
     expect(untouched.map((r) => r.create_attempts)).toEqual([0, 0]);

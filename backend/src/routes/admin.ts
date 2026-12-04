@@ -104,11 +104,14 @@ export const adminHandlers = {
 
 /** The user id of the channel with this handle (handles are stored lowercased). */
 async function ownerOfHandle(ctx: Ctx): Promise<string> {
+  const handle = (ctx.params.handle ?? '').toLowerCase();
+  // Postgres text cannot hold a NUL; such a handle cannot exist.
+  if (handle.includes('\u0000')) throw notFound('Channel');
   const row = await ctx.app.db
     .selectFrom('channels')
     .innerJoin('users', 'users.id', 'channels.user_id')
     .select('users.id')
-    .where('users.handle', '=', (ctx.params.handle ?? '').toLowerCase())
+    .where('users.handle', '=', handle)
     .executeTakeFirst();
   if (!row) throw notFound('Channel');
   return row.id;

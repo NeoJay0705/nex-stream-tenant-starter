@@ -279,6 +279,111 @@ describe('poller (BD8, BA5)', () => {
     expect(await serverUrlChanged(userId)).toBe(false);
   });
 
+  describe('a broadcast the list reports on a channel disabled meanwhile (N5)', () => {
+    const staleLive = (list: Awaited<ReturnType<SaasClient['listBroadcasts']>>) => ({
+      listBroadcasts: (params?: { status?: string }) =>
+        Promise.resolve(params?.status === 'live' ? list : { data: [], next_cursor: null }),
+    });
+    const notFound = () => Promise.reject(new SaasError('http', 404, null, 'gone'));
+
+    it.each([
+      ['the channel is disabled', 'disable'],
+      ['the owner is suspended', 'suspend'],
+    ])('%s: the poll stores what the SaaS reports now, not the stale live row', async (_n, how) => {
+      const { token, userId } = await s.newCreator('aurora');
+      const op = await s.newOperator();
+      await s.publishAs(token);
+      const stale = await s.saas.listBroadcasts({ status: 'live' });
+      expect(stale.data).toHaveLength(1);
+      const path = how === 'disable' ? 'channels/aurora/disable' : `users/${userId}/suspend`;
+      expect((await s.call('POST', `${V1}/admin/${path}`, { token: op })).status).toBe(200);
+
+      const result = await pollWith(staleLive(stale));
+      expect(result.ok).toBe(true);
+      expect((await stored()).map((r) => r.state)).toEqual(['ended']); // not the stale 'live'
+      expect(await liveHandles()).toEqual([]);
+    });
+
+    it('the SaaS no longer knows it (404): nothing is inserted and the poll is ok', async () => {
+      const { token } = await s.newCreator('aurora');
+      const op = await s.newOperator();
+      await s.publishAs(token);
+      const stale = await s.saas.listBroadcasts({ status: 'live' });
+      await s.call('POST', `${V1}/admin/channels/aurora/disable`, { token: op });
+      const result = await pollWith({ ...staleLive(stale), getBroadcast: notFound });
+      expect(result.ok).toBe(true);
+      expect(await stored()).toEqual([]);
+    });
+
+    it('an enabled channel still stores the list row without another read', async () => {
+      const { token } = await s.newCreator('aurora');
+      await s.publishAs(token);
+      const result = await pollWith({
+        getBroadcast: () => Promise.reject(new SaasError('network', null, null, 'must not read')),
+      });
+      expect(result).toMatchObject({ ok: true, listed: 1 });
+      expect((await stored())[0]).toMatchObject({ state: 'live' });
+    });
+  });
+
+  it('the creator view has no current broadcast on a disabled channel (N5)', async () => {
+    const { token, userId } = await s.newCreator('aurora');
+    await testDb.db
+      .insertInto('broadcasts')
+      .values({
+        saas_broadcast_id: 'bc_open',
+        channel_user_id: userId,
+        state: 'live',
+        renditions: 'source_only',
+        started_at: new Date(s.now() - 60_000),
+      })
+      .execute();
+    const live = await s.call('GET', `${V1}/me/channel`, { token });
+    expect(live.body.status).toBe('live');
+    expect(live.body.current_broadcast_started_at).not.toBeNull();
+    await testDb.db.updateTable('channels').set({ disabled: true }).execute();
+    const off = await s.call('GET', `${V1}/me/channel`, { token });
+    expect(off.body).toMatchObject({ status: 'disabled', current_broadcast_started_at: null });
+  });
+
+  describe('a broadcast ended locally while the list still says open (N8, BD9)', () => {
+    const endLocally = async (id: string) => {
+      const endedAt = new Date(s.now() - 5_000);
+      await testDb.db
+        .updateTable('broadcasts')
+        .set({ state: 'ended', ended_at: endedAt })
+        .where('saas_broadcast_id', '=', id)
+        .execute();
+      return endedAt;
+    };
+
+    it('the re-read is 404: the stored row is unchanged and the poll is not failed', async () => {
+      const { token } = await s.newCreator('aurora');
+      const id = await s.publishAs(token);
+      await s.poll();
+      const endedAt = await endLocally(id);
+      const result = await pollWith({
+        getBroadcast: () => Promise.reject(new SaasError('http', 404, null, 'gone')),
+      });
+      expect(result.ok).toBe(true);
+      expect((await stored())[0]).toMatchObject({ state: 'ended', ended_at: endedAt });
+    });
+
+    it('the re-read is ended: the local ended_at is kept', async () => {
+      const { token } = await s.newCreator('aurora');
+      const id = await s.publishAs(token);
+      await s.poll();
+      const endedAt = await endLocally(id);
+      const real = await s.saas.getBroadcast(id);
+      const result = await pollWith({
+        getBroadcast: () =>
+          Promise.resolve({ ...real, status: 'ended', ended_at: new Date(s.now()).toISOString() }),
+      });
+      expect(result.ok).toBe(true);
+      expect((await stored())[0]).toMatchObject({ state: 'ended', ended_at: endedAt });
+    });
+  });
+
   it('an account deleted while its broadcast is open leaves no row and no error', async () => {
     const { token } = await s.newCreator('aurora');
     await s.publishAs(token);

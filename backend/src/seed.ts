@@ -24,7 +24,7 @@ interface DemoAccount {
   role: 'user' | 'operator';
   verified: boolean;
   title?: string | null;
-  /** `save_replays` of the channel (stored, unused by this backend). */
+  /** `save_replays` of the channel (default true, like the mock seed). */
   replays?: boolean;
   /** Published through the fake's controls when `FAKE_SAAS_CONTROL_URL` is set. */
   live?: boolean;
@@ -156,7 +156,7 @@ export async function runSeed(deps: SeedDeps): Promise<SeedSummary> {
         if (account.verified && account.role === 'user') {
           await insertPreparingChannel(trx, id, now, {
             title: account.title ?? null,
-            save_replays: account.replays ?? false,
+            save_replays: account.replays ?? true,
           });
         }
       });

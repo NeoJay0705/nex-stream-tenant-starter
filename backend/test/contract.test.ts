@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createOperator } from '../src/operators.js';
-import { alwaysNotFound, pendingOperations } from '../src/routes/index.js';
+import { alwaysNotFound } from '../src/routes/index.js';
 import {
   createTestDb,
   cookieOf,
@@ -21,7 +21,7 @@ afterAll(async () => {
   await testDb.drop();
 });
 
-/** Every operation of the contract: none is pending any more. */
+/** Every operation of the contract. */
 const IMPLEMENTED = [
   'signup',
   'verifyEmail',
@@ -257,11 +257,10 @@ describe('every implemented operation with response validation', () => {
     }
   });
 
-  it('exercised exactly the implemented operations; the rest is pending', () => {
+  it('exercised exactly the implemented operations', () => {
     expect([...s.exercised].sort()).toEqual(IMPLEMENTED);
     const all = s.contract.operations.map((o) => o.operationId).sort();
     expect(IMPLEMENTED).toEqual(all);
-    expect(pendingOperations).toEqual([]);
   });
 });
 
