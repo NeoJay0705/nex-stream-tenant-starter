@@ -12,8 +12,11 @@ export interface Config {
   hlsUrl: string | null;
   /** Delay (real time) between email verification and channel creation. */
   channelCreateDelayMs: number;
+  /** Real-time limit for the first `auth` frame of a chat socket. */
+  chatAuthTimeoutMs: number;
   clock: Clock;
   openapiPath: string;
+  chatSchemaPath: string;
   hlsDir: string;
 }
 
@@ -28,8 +31,10 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
     drift: env.MOCK_DRIFT !== '0',
     hlsUrl: env.MOCK_HLS_URL ? env.MOCK_HLS_URL : null,
     channelCreateDelayMs: 2000,
+    chatAuthTimeoutMs: 10_000,
     clock: createClock(),
     openapiPath: fileURLToPath(new URL('../../api/openapi.yaml', import.meta.url)),
+    chatSchemaPath: fileURLToPath(new URL('../../api/chat-protocol.schema.json', import.meta.url)),
     hlsDir: fileURLToPath(new URL('../media/hls', import.meta.url)),
   };
 }

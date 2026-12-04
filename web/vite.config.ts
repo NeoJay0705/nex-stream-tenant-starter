@@ -4,10 +4,12 @@ import tailwindcss from '@tailwindcss/vite';
 
 const MOCK = process.env.API_ORIGIN ?? 'http://localhost:4010';
 
-// Same origin for the app and the API (cookies, no CORS): the dev server proxies /v1 and /media.
+// Same origin for the app and the API (cookies, no CORS): the dev server proxies /v1, /media and
+// the chat service (/chat: WebSocket and chat replay).
 const proxy = {
   '/v1': { target: MOCK, changeOrigin: false },
   '/media': { target: MOCK, changeOrigin: false },
+  '/chat': { target: MOCK, changeOrigin: false, ws: true },
 };
 
 export default defineConfig({

@@ -5,6 +5,9 @@ import { loadContract, toFieldErrors, type Contract, type Operation } from './co
 import { configFromEnv, type Config } from './config.js';
 import { Domain, type User } from './domain.js';
 import { handlers as defaultHandlers, type Ctx, type Handlers } from './handlers.js';
+import { registerChat, type ChatOptions, type ChatService } from './chat.js';
+import { registerChatReplay } from './chat-replay.js';
+import { loadChatSchema } from './chat-schema.js';
 import { registerDev } from './dev.js';
 import { registerHls } from './hls.js';
 import {
@@ -27,12 +30,15 @@ export interface BuildOptions {
   logger?: FastifyServerOptions['logger'];
   /** Test hook: replaces the implementation of operations (used by the negative response test). */
   handlerOverrides?: Handlers;
+  /** Test hooks: force invalid outgoing chat frames or chat replay responses. */
+  chatHooks?: Pick<ChatOptions, 'frameHook' | 'replayHook'>;
 }
 
 export interface MockServer {
   app: FastifyInstance;
   domain: Domain;
   contract: Contract;
+  chat: ChatService;
   /** operationIds whose response was validated successfully at least once. */
   exercised: Set<string>;
 }
@@ -213,6 +219,12 @@ export async function buildApp(options: BuildOptions = {}): Promise<MockServer> 
   });
   registerHls(app, config.hlsDir, domain);
   registerDev(app, domain);
+  const chatOptions: ChatOptions = {
+    validators: loadChatSchema(config.chatSchemaPath),
+    ...options.chatHooks,
+  };
+  const chat = await registerChat(app, domain, chatOptions);
+  registerChatReplay(app, domain, chatOptions);
 
   app.addHook('onReady', () => {
     domain.startDrift();
@@ -221,7 +233,7 @@ export async function buildApp(options: BuildOptions = {}): Promise<MockServer> 
     domain.stop();
   });
 
-  return { app, domain, contract, exercised };
+  return { app, domain, contract, chat, exercised };
 }
 
 function validateRequest(op: Operation, req: FastifyRequest): void {

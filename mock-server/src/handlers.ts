@@ -375,8 +375,7 @@ export const handlers = {
       throw validationFailed([{ field: 'user_id', message: 'you cannot ban yourself' }]);
     }
     if (!target) throw notFound('User');
-    const bans = ctx.domain.bansOf(ch);
-    if (!bans.has(target.id)) bans.set(target.id, { userId: target.id, bannedAt: ctx.domain.now });
+    ctx.domain.banUser(ch, target.id);
     return noContent;
   },
 
@@ -384,7 +383,7 @@ export const handlers = {
     const ch = requireChannel(ctx);
     const target = ctx.domain.users.get(ctx.params.user_id ?? '');
     if (!target) throw notFound('User');
-    ctx.domain.bansOf(ch).delete(target.id);
+    ctx.domain.unbanUser(ch, target.id);
     return noContent;
   },
 

@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import type { Config } from './config.js';
 import { ApiError, notFound } from './problem.js';
 import { hashPasswordSync } from './passwords.js';
@@ -26,6 +27,22 @@ export const REPLAY_PROCESSING_MS = 5000;
 /** Media segment length; replay durations are whole segments. */
 export const SEGMENT_MS = 2000;
 export const CHAT_TOKEN_TTL_MS = 5 * 60 * 1000;
+
+/** Events the chat service (WebSocket layer) listens to; the domain does not know the sockets. */
+export interface DomainEvents {
+  /** The live state, disabled flag or owner suspension of a channel may have changed. */
+  room: [ch: Channel];
+  message: [ch: Channel, msg: ChatMessage];
+  messageDeleted: [ch: Channel, id: string];
+  /** A ban or unban in the room of `ch` for `userId`. */
+  permissions: [ch: Channel, userId: string];
+  /** An account was deleted; `roomIds` are the channels whose rooms held messages of the user. */
+  userDeleted: [info: { userId: string; channelId: string | null; roomIds: string[] }];
+  /** The mock clock advanced. */
+  clock: [];
+  /** The seed was restored. */
+  reset: [];
+}
 
 export const DEMO_PASSWORD = 'Demo-Pass-1234';
 
@@ -212,7 +229,7 @@ const DEMO_CHANNELS: SeedChannel[] = [
   },
 ];
 
-const SEED_CHAT_TEXTS = [
+export const SEED_CHAT_TEXTS = [
   'Hello from the chat!',
   'This is great',
   'Wow, did you see that?',
@@ -250,6 +267,11 @@ export class Domain {
   /** Bans per room (channel id), by banned user id. */
   bans = new Map<string, Map<string, ChatBan>>();
   chatTokens = new Map<string, ChatToken>();
+  /** Tokens removed because they expired: a late `auth` gets `4001`, an unknown token `4003`. */
+  expiredChatTokens = new Set<string>();
+  /** Ids of the seeded accounts that the simulated chatters post as. */
+  chatterIds: string[] = [];
+  readonly events = new EventEmitter<DomainEvents>();
   private timers = new Set<NodeJS.Timeout>();
   private driftTimer: NodeJS.Timeout | null = null;
 
@@ -269,6 +291,7 @@ export class Domain {
     this.timers.clear();
     this.config.clock.reset();
     this.seed();
+    this.events.emit('reset');
   }
 
   startDrift(): void {
@@ -304,6 +327,7 @@ export class Domain {
     this.messages.clear();
     this.bans.clear();
     this.chatTokens.clear();
+    this.expiredChatTokens.clear();
     const hash = seedHash();
     const now = this.now;
 
@@ -345,6 +369,7 @@ export class Domain {
     );
     // Seeded chat messages are posted by these (real) accounts, so account deletion cascades work.
     const chatters = [streamer, ...demoUsers];
+    this.chatterIds = chatters.map((u) => u.id);
 
     const own = this.addChannel(streamer, false);
     own.streamKey = newStreamKey();
@@ -632,6 +657,7 @@ export class Domain {
       }
     }
     ch.liveState = 'offline';
+    this.events.emit('room', ch);
   }
 
   // ---- replays ------------------------------------------------------------
@@ -712,6 +738,7 @@ export class Domain {
     const list = this.messages.get(b.id) ?? [];
     list.push(msg);
     this.messages.set(b.id, list);
+    this.events.emit('message', ch, msg);
     return msg;
   }
 
@@ -722,6 +749,7 @@ export class Domain {
       const idx = list ? list.findIndex((m) => m.id === id) : -1;
       if (list && idx >= 0) {
         list.splice(idx, 1);
+        this.events.emit('messageDeleted', ch, id);
         return true;
       }
     }
@@ -737,13 +765,30 @@ export class Domain {
     return m;
   }
 
+  /** Bans `userId` in the room of `ch` (idempotent) and pushes the change to open sockets. */
+  banUser(ch: Channel, userId: string): void {
+    const bans = this.bansOf(ch);
+    if (bans.has(userId)) return;
+    bans.set(userId, { userId, bannedAt: this.now });
+    this.events.emit('permissions', ch, userId);
+  }
+
+  unbanUser(ch: Channel, userId: string): void {
+    if (this.bansOf(ch).delete(userId)) this.events.emit('permissions', ch, userId);
+  }
+
   isBanned(ch: Channel, userId: string): boolean {
     return this.bans.get(ch.id)?.has(userId) ?? false;
   }
 
   issueChatToken(ch: Channel, user: User | null): { token: string; info: ChatToken } {
     const now = this.now;
-    for (const [t, info] of this.chatTokens) if (info.expiresAt <= now) this.chatTokens.delete(t);
+    for (const [t, info] of this.chatTokens) {
+      if (info.expiresAt <= now) {
+        this.chatTokens.delete(t);
+        this.expiredChatTokens.add(t);
+      }
+    }
     const info: ChatToken = {
       channelId: ch.id,
       handle: ch.handle,
@@ -780,24 +825,42 @@ export class Domain {
       throw new ApiError(409, 'invalid_state', `Cannot go from ${from} to ${state}.`);
     }
     ch.liveState = state;
+    this.events.emit('room', ch);
   }
 
   setSuspended(user: User, suspended: boolean): void {
     user.suspended = suspended;
-    if (suspended) {
-      this.revokeSessions(user.id);
-      const ch = this.channelOf(user);
-      if (ch) this.endCurrentBroadcast(ch);
-    }
+    if (suspended) this.revokeSessions(user.id);
+    const ch = this.channelOf(user);
+    if (suspended && ch) this.endCurrentBroadcast(ch);
+    if (ch) this.events.emit('room', ch);
   }
 
   setChannelDisabled(ch: Channel, disabled: boolean): void {
     ch.disabled = disabled;
     if (disabled) this.endCurrentBroadcast(ch);
+    this.events.emit('room', ch);
+  }
+
+  /** True while the room accepts posts: channel live or reconnecting and not disabled. */
+  roomOpen(ch: Channel): boolean {
+    return (
+      !ch.preparing &&
+      !this.effectiveDisabled(ch) &&
+      (ch.liveState === 'live' || ch.liveState === 'reconnecting')
+    );
   }
 
   deleteUser(user: User): void {
     const ch = this.channelOf(user);
+    // Rooms that hold messages of the user (also the user's own room), for the socket notice.
+    const roomIds: string[] = [];
+    for (const room of this.channels.values()) {
+      const held = room.broadcasts.some((b) =>
+        this.messages.get(b.id)?.some((m) => m.userId === user.id),
+      );
+      if (held) roomIds.push(room.id);
+    }
     if (ch) {
       this.endCurrentBroadcast(ch);
       if (ch.coverId) this.covers.delete(ch.coverId);
@@ -822,6 +885,7 @@ export class Domain {
       if (entry.userId === user.id) this.emailTokens.delete(token);
     }
     this.users.delete(user.id);
+    this.events.emit('userDeleted', { userId: user.id, channelId: ch?.id ?? null, roomIds });
   }
 
   // ---- viewers ------------------------------------------------------------

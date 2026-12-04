@@ -66,6 +66,7 @@ export function registerDev(app: FastifyInstance, domain: Domain): void {
       throw new ApiError(400, 'validation_failed', 'advance_secs must be a number >= 0.');
     }
     domain.config.clock.advance(secs * 1000);
+    domain.events.emit('clock');
     return { now: new Date(domain.now).toISOString() };
   });
 
