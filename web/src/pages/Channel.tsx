@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useChannel } from '../api/queries';
+import { useChannel, useReplaysAndChat } from '../api/queries';
 import { ApiError, errorMessage } from '../api/errors';
 import { useHeartbeat } from '../api/heartbeat';
 import type { PublicChannel } from '../api/types';
@@ -102,6 +102,7 @@ function Notice({
 function ChannelView({ channel }: { channel: PublicChannel }) {
   const { t } = useTranslation();
   const title = useChannelTitle()(channel);
+  const chatOn = useReplaysAndChat() === 'on';
   const [playing, setPlaying] = useState(false);
   const [player, setPlayer] = useState<PlayerHandle | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -142,7 +143,7 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
       data-handle={channel.handle}
     >
       {/* Q10: the chat is right of the player from 1024 px, below the channel info otherwise. */}
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className={`grid min-w-0 gap-6 ${chatOn ? 'lg:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
         <div className="flex min-w-0 flex-col gap-6">
           {/* The fullscreen target (the stage holds the rewind overlay, so it stays usable). */}
           <div ref={shellRef} className="player-shell flex min-w-0 flex-col">
@@ -214,12 +215,14 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
             </div>
           </div>
         </div>
-        <div className="relative h-[30rem] min-w-0 lg:h-auto lg:min-h-[30rem]">
-          <ChatPanel handle={channel.handle} className="absolute inset-0" />
-        </div>
+        {chatOn && (
+          <div className="relative h-[30rem] min-w-0 lg:h-auto lg:min-h-[30rem]">
+            <ChatPanel handle={channel.handle} className="absolute inset-0" />
+          </div>
+        )}
       </div>
 
-      <ReplaysSection channel={channel} />
+      {chatOn && <ReplaysSection channel={channel} />}
     </div>
   );
 }

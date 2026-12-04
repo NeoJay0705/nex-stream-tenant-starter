@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { call, errorMessage } from '../../api/errors';
-import { fetchStreamKey, useMyChannel } from '../../api/queries';
+import { fetchStreamKey, useMyChannel, useReplaysAndChat } from '../../api/queries';
 import type { CreatorChannel, ReplayState } from '../../api/types';
 import { CopyButton } from '../../components/CopyButton';
 import { Alert, Button, Modal, Skeleton } from '../../components/ui';
@@ -56,6 +56,7 @@ export function CreatorShell({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const replaysOn = useReplaysAndChat() === 'on';
   const tab = ({ isActive }: { isActive: boolean }) =>
     `btn shrink-0 border ${
       isActive
@@ -75,14 +76,26 @@ export function CreatorShell({
         <NavLink to="/creator/settings" className={tab} data-testid="creator-nav-settings">
           {t('creatorNavSettings')}
         </NavLink>
-        <NavLink to="/creator/replays" className={tab} data-testid="creator-nav-replays">
-          {t('creatorNavReplays')}
-        </NavLink>
+        {replaysOn && (
+          <NavLink to="/creator/replays" className={tab} data-testid="creator-nav-replays">
+            {t('creatorNavReplays')}
+          </NavLink>
+        )}
         <NavLink to="/creator/guide" className={tab} data-testid="creator-nav-guide">
           {t('creatorNavGuide')}
         </NavLink>
       </nav>
       {children}
+    </div>
+  );
+}
+
+/** Placeholder of a list that is loading (same look as the Replays screen's own). */
+export function LoadingBlock() {
+  return (
+    <div className="flex flex-col gap-4" aria-hidden="true" data-testid="creator-loading">
+      <Skeleton className="h-20 w-full" />
+      <Skeleton className="h-20 w-full" />
     </div>
   );
 }

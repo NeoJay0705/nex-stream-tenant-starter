@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { call, errorMessage } from '../../api/errors';
-import { CHAT_BANS_KEY, useChatBans } from '../../api/queries';
+import { CHAT_BANS_KEY, useChatBans, useReplaysAndChat } from '../../api/queries';
 import type { CreatorChannel, Me, QualityMode } from '../../api/types';
 import { Cover } from '../../components/Cover';
 import { Alert, Button, Field, Skeleton } from '../../components/ui';
@@ -386,6 +386,7 @@ function BannedUsers() {
 
 export function ChannelSettings({ me }: { me: Me }) {
   const { t } = useTranslation();
+  const replaysAndChat = useReplaysAndChat() === 'on';
   return (
     <CreatorShell
       title={t('chSettingsTitle')}
@@ -408,16 +409,20 @@ export function ChannelSettings({ me }: { me: Me }) {
             >
               <QualityForm key={me.id} channel={channel} />
             </Section>
-            <Section
-              title={t('chReplaysSection')}
-              help={t('chReplaysHelp')}
-              testId="settings-replays"
-            >
-              <SaveReplaysSwitch channel={channel} />
-            </Section>
-            <Section title={t('chBansSection')} help={t('chBansHelp')} testId="settings-bans">
-              <BannedUsers />
-            </Section>
+            {replaysAndChat && (
+              <>
+                <Section
+                  title={t('chReplaysSection')}
+                  help={t('chReplaysHelp')}
+                  testId="settings-replays"
+                >
+                  <SaveReplaysSwitch channel={channel} />
+                </Section>
+                <Section title={t('chBansSection')} help={t('chBansHelp')} testId="settings-bans">
+                  <BannedUsers />
+                </Section>
+              </>
+            )}
           </>
         )}
       </WithChannel>

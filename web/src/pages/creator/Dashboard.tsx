@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { ApiError, call, errorMessage } from '../../api/errors';
+import { useReplaysAndChat } from '../../api/queries';
 import type { Broadcast, CreatorChannel, Me } from '../../api/types';
 import { LockIcon, SignalOffIcon, Spinner } from '../../components/Icons';
 import { LiveBadge } from '../../components/LiveBadge';
@@ -196,7 +197,9 @@ function BroadcastRow({ b, now, handle }: { b: Broadcast; now: number; handle: s
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
     start,
   );
-  const to = replayTarget(b, handle);
+  // K1: without replays the rows stay, but nothing links to a replay.
+  const replaysOn = useReplaysAndChat() === 'on';
+  const to = replaysOn ? replayTarget(b, handle) : null;
   const content = (
     <>
       <span className="min-w-0 font-medium break-words">{date}</span>

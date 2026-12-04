@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from './client';
 import { ApiError, call } from './errors';
-import type { CreatorChannel, Me, PublicChannel, Replay } from './types';
+import type { CreatorChannel, Features, Me, PublicChannel, Replay } from './types';
 
 /** D8: polling interval of home and channel page. */
 export const POLL_MS = 5000;
@@ -21,6 +21,26 @@ export function useMe() {
     staleTime: 60_000,
     retry: false,
   });
+}
+
+/** K1: optional features of the deployment; fetched once per page load. */
+export function useFeatures() {
+  return useQuery<Features>({
+    queryKey: ['features'],
+    queryFn: () => call(api.GET('/features')),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+/**
+ * Replays, chat, chat moderation and chat replay: 'loading' until `/features` answers, then
+ * 'on' only when it reports `replays_and_chat: true`; a failed request counts as 'off'.
+ */
+export function useReplaysAndChat(): 'loading' | 'on' | 'off' {
+  const q = useFeatures();
+  if (q.data) return q.data.replays_and_chat ? 'on' : 'off';
+  return q.isError ? 'off' : 'loading';
 }
 
 export function useLiveChannels() {

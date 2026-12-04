@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useReplay } from '../api/queries';
+import { useReplay, useReplaysAndChat } from '../api/queries';
 import { ApiError, errorMessage } from '../api/errors';
 import type { Replay } from '../api/types';
 import { Avatar } from '../components/Cover';
@@ -17,7 +17,29 @@ import { NotFound } from './NotFound';
 export function ReplayRoute() {
   const { atHandle = '', id = '' } = useParams();
   if (!atHandle.startsWith('@') || atHandle.length < 2 || id === '') return <NotFound />;
-  return <ReplayPage handle={atHandle.slice(1).toLowerCase()} id={id} />;
+  return <ReplayGate handle={atHandle.slice(1).toLowerCase()} id={id} />;
+}
+
+/** K1: no replay request is made unless `/features` says replays are available. */
+function ReplayGate({ handle, id }: { handle: string; id: string }) {
+  const { t } = useTranslation();
+  const feature = useReplaysAndChat();
+  if (feature === 'loading') {
+    return (
+      <div className="mx-auto flex max-w-6xl flex-col gap-6" data-testid="replay-loading">
+        <Skeleton className="aspect-video w-full rounded-xl" />
+        <Skeleton className="h-8 w-2/3" />
+      </div>
+    );
+  }
+  if (feature === 'off') {
+    return (
+      <div data-testid="replay-not-found" className="contents">
+        <NotFound title={t('replayNotFoundTitle')} body={t('replayNotFoundBody')} />
+      </div>
+    );
+  }
+  return <ReplayPage handle={handle} id={id} />;
 }
 
 function ReplayPage({ handle, id }: { handle: string; id: string }) {
