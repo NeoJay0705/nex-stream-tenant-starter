@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from 'node:zlib';
 import {
   test as base,
   expect,
@@ -85,6 +86,14 @@ export async function logIn(page: Page, email: string, password = PASSWORD): Pro
   await expect(page.getByTestId('account-menu-button').or(page.getByRole('alert'))).toBeVisible();
 }
 
+/** Signs in without the form (language independent): the API call sets the session cookie. */
+export async function logInByApi(page: Page, email: string, password = PASSWORD): Promise<void> {
+  const res = await page.context().request.post('/v1/auth/login', {
+    data: { email, password, session_transport: 'cookie' },
+  });
+  expect(res.ok(), `API login ${email}`).toBe(true);
+}
+
 export async function expectLoggedIn(page: Page): Promise<void> {
   await expect(page.getByTestId('account-menu-button')).toBeVisible();
 }
@@ -104,4 +113,42 @@ export async function expectPlaying(page: Page): Promise<void> {
       timeout: 20_000,
     })
     .toBe(true);
+}
+
+/** A small valid PNG made at runtime (no binary fixtures): a solid color or a gradient. */
+export function makePng(width = 16, height = 9, [r, g, b] = [255, 61, 127]): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, 'ascii');
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
+    return Buffer.concat([head, data, tail]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  const rows: number[] = [];
+  for (let y = 0; y < height; y++) {
+    rows.push(0); // filter: none
+    for (let x = 0; x < width; x++) rows.push(r, g, Math.min(255, b + x * 8));
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(Buffer.from(rows))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** Operator API session (cookie) → disable or enable a channel. */
+export async function setChannelDisabled(handle: string, disabled: boolean): Promise<void> {
+  const operator = await apiSession('operator@example.com');
+  const res = await operator.post(
+    `/v1/admin/channels/${handle}/${disabled ? 'disable' : 'enable'}`,
+  );
+  expect(res.ok(), `operator ${disabled ? 'disable' : 'enable'} ${handle}`).toBe(true);
+  await operator.dispose();
 }

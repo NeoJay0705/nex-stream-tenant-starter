@@ -36,7 +36,7 @@ test.describe('A3 accounts and guards', () => {
     await logIn(page, NEW_EMAIL);
     await expectLoggedIn(page);
     await page.goto('/creator');
-    await expect(page.getByTestId('creator-placeholder')).toBeVisible();
+    await expect(page.getByTestId('creator-page')).toBeVisible();
     await page.getByTestId('account-menu-button').click();
     await expect(page.getByTestId('menu-display-name')).toHaveText('New Comer');
     await page.keyboard.press('Escape');
@@ -108,7 +108,7 @@ test.describe('A3 accounts and guards', () => {
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(page).toHaveURL(/\/creator$/);
-    await expect(page.getByTestId('creator-placeholder')).toBeVisible();
+    await expect(page.getByTestId('creator-page')).toBeVisible();
   });
 
   test('A3 unverified user at /creator sees the verify prompt and can resend', async ({
@@ -130,7 +130,7 @@ test.describe('A3 accounts and guards', () => {
     await page.goto(await mailLink(request, email, 'verify'));
     await expect(page.getByTestId('verify-success')).toBeVisible();
     await page.goto('/creator');
-    await expect(page.getByTestId('creator-placeholder')).toBeVisible();
+    await expect(page.getByTestId('creator-page')).toBeVisible();
   });
 
   test('A3 non-operators get not-found at /admin; operators see no creator entry', async ({

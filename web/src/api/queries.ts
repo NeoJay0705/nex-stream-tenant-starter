@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './client';
 import { ApiError, call } from './errors';
-import type { Me, PublicChannel } from './types';
+import type { CreatorChannel, Me, PublicChannel } from './types';
 
 /** D8: polling interval of home and channel page. */
 export const POLL_MS = 5000;
@@ -39,4 +39,17 @@ export function useChannel(handle: string) {
       q.state.error instanceof ApiError && q.state.error.status === 404 ? false : POLL_MS,
     retry: (count, e) => !(e instanceof ApiError && e.status === 404) && count < 2,
   });
+}
+
+/** The signed-in creator's own channel; polled like the other live views (D8). */
+export function useMyChannel() {
+  return useQuery<CreatorChannel>({
+    queryKey: ['myChannel'],
+    queryFn: () => call(api.GET('/me/channel')),
+    refetchInterval: POLL_MS,
+  });
+}
+
+export function fetchStreamKey(): Promise<string> {
+  return call(api.GET('/me/channel/stream-key')).then((r) => r.stream_key);
 }

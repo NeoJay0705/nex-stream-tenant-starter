@@ -1,11 +1,15 @@
+import { Route, Routes } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Me } from '../api/types';
-import { MailIcon, RadioIcon } from '../components/Icons';
-import { EmptyState } from '../components/ui';
+import { MailIcon } from '../components/Icons';
 import { AuthCard } from './AuthCard';
+import { ChannelSettings } from './creator/ChannelSettings';
+import { Dashboard } from './creator/Dashboard';
+import { Guide } from './creator/Guide';
+import { NotFound } from './NotFound';
 import { ResendVerification } from './VerifyEmail';
 
-/** T3 builds the guard states only; T4 replaces the verified placeholder with the dashboard. */
+/** `/creator/*`: the verify prompt for unverified users, else dashboard, settings and guide. */
 export function Creator({ me }: { me: Me }) {
   const { t } = useTranslation();
   if (!me.email_verified) {
@@ -21,12 +25,11 @@ export function Creator({ me }: { me: Me }) {
     );
   }
   return (
-    <EmptyState
-      testId="creator-placeholder"
-      icon={<RadioIcon width={28} height={28} />}
-      title={t('creatorPlaceholderTitle')}
-    >
-      {t('creatorPlaceholderBody')}
-    </EmptyState>
+    <Routes>
+      <Route index element={<Dashboard me={me} />} />
+      <Route path="settings" element={<ChannelSettings me={me} />} />
+      <Route path="guide" element={<Guide />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   );
 }

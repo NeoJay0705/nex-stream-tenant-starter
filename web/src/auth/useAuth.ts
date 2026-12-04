@@ -29,6 +29,7 @@ export function useLogout() {
       // Even when the session was already gone the user is a guest now.
       await navigate('/');
       qc.setQueryData(['me'], null);
+      qc.removeQueries({ queryKey: ['myChannel'] });
     },
   });
 }

@@ -29,4 +29,6 @@ accounts are open).
 | `pnpm --filter web test`       | Vitest unit tests (locale key sets, D7 cover)                          |
 | `pnpm --filter web test:e2e`   | Playwright in Google Chrome; starts the mock (`MOCK_DRIFT=0`) and Vite |
 
-`scripts/screenshots.mjs [dir]` takes review screenshots (needs both servers running).
+`scripts/screenshots.mjs [dir]` takes review screenshots of the public and settings pages, and
+`scripts/screenshots-creator.mjs [dir]` those of the creator pages (dashboard states, settings,
+guide); both need the mock and the dev server running.

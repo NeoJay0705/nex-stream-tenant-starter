@@ -204,6 +204,7 @@ function DeleteAccount() {
       // Navigate first: clearing the account while on /settings would bounce to the login page.
       await navigate('/', { replace: true });
       qc.setQueryData(['me'], null);
+      qc.removeQueries({ queryKey: ['myChannel'] });
       void qc.invalidateQueries({ queryKey: ['channel'] });
       void qc.invalidateQueries({ queryKey: ['channels'] });
     },
