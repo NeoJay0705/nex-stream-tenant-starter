@@ -22,7 +22,7 @@ User confirmation items:
 | D11 | Demo playback: the mock serves a looping live playlist (sliding window, no `ENDLIST`) at `/media/hls/live.m3u8` over segments made by `scripts/gen-test-hls.sh` (FFmpeg); `MOCK_HLS_URL` overrides | C6, C13 | Live-like UX, offline and deterministic tests |
 | D12 | URLs: API responses use paths relative to the API origin (`/media/...`); the app base URL comes from `--dart-define=API_BASE_URL` (default `http://localhost:4010`) with `adb reverse tcp:4010 tcp:4010` on emulator and device; cleartext HTTP allowed only in the debug manifest; mail links use `WEB_ORIGIN` | C3, C18 | Same setup on emulator and physical device |
 | D13 | Lint: ESLint + Prettier + `tsc --noEmit`, Redocly lint, `flutter analyze` + `dart format` | process | Language lint tools |
-| D14 | Fonts: Inter from a package (web `@fontsource`, Flutter bundled from the package); CJK from the system font stack | C5 | No large font files in the repo |
+| D14 | Fonts: Inter from a package on the web (`@fontsource`); Flutter bundles Inter 4.1 (OFL, Latin subset, five weights of about 41 KB, license file included) because no pub package ships it; CJK from the system font stack | C5 | No runtime font download, small files |
 
 ## 2. Repository layout
 
@@ -81,7 +81,7 @@ Routes: `/`, `/:atHandle` (must start with `@`, else not found), `/signup`, `/lo
 
 ## 6. Flutter app
 
-Screens per requirements §5 without operator. Same polling, heartbeat and status rules. Session token in secure storage. Deep links not in iteration 1 (the verify / reset token is pasted). Android verified on the emulator after the user enables SVM (C18).
+Screens per requirements §5 without operator. Same polling, heartbeat and status rules. iOS `Info.plist` sets `NSAllowsLocalNetworking` (plain HTTP only to local hosts; it also applies to release builds, accepted for the template's local mock use). Session token in secure storage. Deep links not in iteration 1 (the verify / reset token is pasted). Android verified on the emulator after the user enables SVM (C18).
 
 ## 7. Visual direction (to confirm)
 

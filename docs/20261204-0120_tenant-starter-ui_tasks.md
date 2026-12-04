@@ -28,3 +28,6 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 | T3 | Done (`014292d`) |
 | T6a | Done (toolchain in the user home, outside the repo) |
 | User check 1 | Approved by the user (visual direction, brand name "Nexlive") |
+| T4 | Done (`06b5c46`) |
+| T7 | Done (`7ba6438`) |
+| T6b | Waiting for the user to enable SVM in the BIOS |
