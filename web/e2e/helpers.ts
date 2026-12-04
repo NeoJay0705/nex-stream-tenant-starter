@@ -188,3 +188,12 @@ export async function makeReplay(request: APIRequestContext, handle: string): Pr
   expect(created, `a new replay of ${handle}`).toHaveLength(1);
   return (created[0] as { id: string }).id;
 }
+
+let revealNudge = 0;
+
+/** Moves the mouse over the player (as a user would) so the auto-hiding rewind overlay shows. */
+export async function revealRewindBar(page: Page): Promise<void> {
+  revealNudge = (revealNudge % 20) + 1;
+  await page.getByTestId('stage').hover({ position: { x: 40 + revealNudge * 3, y: 30 } });
+  await expect(page.getByTestId('rewind-bar')).toHaveAttribute('data-visible', 'true');
+}

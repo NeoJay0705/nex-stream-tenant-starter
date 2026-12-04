@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { apiSession, expect, logIn, logInByApi, test } from './helpers';
+import { apiSession, expect, logIn, logInByApi, revealRewindBar, test } from './helpers';
 
 /** No horizontal overflow, and the header search box lies inside the 360 px viewport. */
 async function expectFits(page: Page) {
@@ -56,17 +56,36 @@ test.describe('A11 360 px width', () => {
 
   test('B9 channel page with rewind bar and replays has no horizontal scroll', async ({ page }) => {
     await page.goto('/@aurora');
-    await expect(page.getByTestId('rewind-bar')).toBeVisible();
-    // The bar holds play, mute, LIVE, the label and fullscreen on one row, and the slider on its own.
+    await expect(page.getByTestId('rewind-bar')).toBeAttached();
+    await revealRewindBar(page);
+    // The overlay lies on the video: play, mute, LIVE, the label and fullscreen on one row, the
+    // slider on its own line; everything inside the video width.
     const box = async (id: string) => page.getByTestId(id).boundingBox();
+    const stage = await box('stage');
     const seek = await box('rewind-seek');
-    const full = await box('rewind-fullscreen');
     const bar = await box('rewind-bar');
     expect(seek?.width ?? 0).toBeGreaterThan(200);
-    for (const b of [seek, full]) {
-      expect(b?.x ?? -1).toBeGreaterThanOrEqual(bar?.x ?? 0);
-      expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual((bar?.x ?? 0) + (bar?.width ?? 0));
+    for (const id of [
+      'rewind-seek',
+      'rewind-play',
+      'rewind-mute',
+      'rewind-live',
+      'rewind-behind',
+      'rewind-fullscreen',
+    ]) {
+      const b = await box(id);
+      expect(b?.x ?? -1, id).toBeGreaterThanOrEqual(stage?.x ?? 0);
+      expect((b?.x ?? 0) + (b?.width ?? 0), id).toBeLessThanOrEqual(
+        (stage?.x ?? 0) + (stage?.width ?? 0),
+      );
+      expect(b?.y ?? -1, id).toBeGreaterThanOrEqual(stage?.y ?? 0);
+      expect((b?.y ?? 0) + (b?.height ?? 0), id).toBeLessThanOrEqual(
+        (stage?.y ?? 0) + (stage?.height ?? 0),
+      );
     }
+    expect((bar?.x ?? 0) + (bar?.width ?? 0)).toBeLessThanOrEqual(
+      (stage?.x ?? 0) + (stage?.width ?? 0),
+    );
     await expect(page.getByTestId('replay-card').first()).toBeVisible();
     await expect(page.getByTestId('chat-panel')).toHaveAttribute('data-status', 'open');
     await expectFits(page);

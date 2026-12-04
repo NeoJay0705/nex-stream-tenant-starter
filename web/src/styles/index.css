@@ -388,6 +388,25 @@
   border-radius: 0;
   box-shadow: none;
 }
-.player-shell:fullscreen [data-testid='rewind-bar'] {
-  border-radius: 0;
+/* Hidden cursor while the overlay is hidden in fullscreen. */
+.player-shell:fullscreen:has([data-testid='rewind-bar'][data-visible='false']) {
+  cursor: none;
+}
+
+/* ---- rewind overlay: YouTube-style auto-hide over a bottom gradient ---- */
+.rewind-overlay {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.45) 55%, transparent);
+  opacity: 1;
+  transition: opacity 0.2s ease;
+  /* Only the control row takes pointer input: a tap on the gradient is a tap on the video. */
+  pointer-events: none;
+}
+.rewind-overlay .rewind-row {
+  pointer-events: auto;
+}
+.rewind-overlay[data-visible='false'] {
+  opacity: 0;
+}
+.rewind-overlay[data-visible='false'] .rewind-row {
+  pointer-events: none;
 }

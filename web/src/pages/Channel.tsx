@@ -144,8 +144,8 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
       {/* Q10: the chat is right of the player from 1024 px, below the channel info otherwise. */}
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          {/* The fullscreen target: the stage plus the rewind bar, so the bar stays usable. */}
-          <div ref={shellRef} className="player-shell flex min-w-0 flex-col gap-6">
+          {/* The fullscreen target (the stage holds the rewind overlay, so it stays usable). */}
+          <div ref={shellRef} className="player-shell flex min-w-0 flex-col">
             <Stage status={channel.status}>
               {showVideo ? (
                 <HlsVideo
@@ -186,10 +186,9 @@ function ChannelView({ channel }: { channel: PublicChannel }) {
                   />
                 </div>
               )}
+              {/* E8: only for a recorded live stream; heartbeats keep running while rewound (Q7). */}
+              {showRewind && <RewindBar handle={player} fullscreenTarget={shellRef} />}
             </Stage>
-
-            {/* E8: only for a recorded live stream; heartbeats keep running while rewound (Q7). */}
-            {showRewind && <RewindBar handle={player} fullscreenTarget={shellRef} />}
           </div>
 
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

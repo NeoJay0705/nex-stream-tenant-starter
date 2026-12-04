@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBehind } from '../lib/format';
 import {
@@ -14,6 +14,8 @@ import type { PlayerHandle } from './HlsVideo';
 /** Closer to the live edge than this counts as "live": the player holds back a few segments itself. */
 const AT_LIVE_SECS = 5;
 const POLL_MS = 250;
+/** The overlay hides this long after the last pointer movement / tap while playing. */
+export const HIDE_AFTER_MS = 3000;
 /**
  * The bar starts this far inside the window. hls.js yanks the playhead to the live edge when it is
  * left outside the sliding window while the buffer is still empty; the window start moves up to one
@@ -44,7 +46,7 @@ function read(h: PlayerHandle): Metrics | null {
 type WebkitVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
 const ICON_BTN =
-  'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50';
 
 /** Mirrors the video's paused/muted state into React (events fire for every cause, e.g. autoplay). */
 function useVideoState(video: HTMLVideoElement | null) {
@@ -63,6 +65,102 @@ function useVideoState(video: HTMLVideoElement | null) {
 }
 
 /**
+ * YouTube-style auto-hide. Visible while paused, dragging the slider or with keyboard focus in the
+ * bar; otherwise only for HIDE_AFTER_MS after pointer activity (mouse: enter/move over `shell`;
+ * touch: a tap on the video toggles, a tap on a control only keeps it up).
+ */
+function useAutoHide(
+  shell: RefObject<HTMLElement | null>,
+  bar: RefObject<HTMLElement | null>,
+  video: HTMLVideoElement | null,
+  paused: boolean,
+) {
+  const [active, setActive] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const touch = useRef(false);
+
+  const clear = useCallback(() => window.clearTimeout(timer.current), []);
+  const poke = useCallback(() => {
+    clear();
+    setActive(true);
+    timer.current = window.setTimeout(() => setActive(false), HIDE_AFTER_MS);
+  }, [clear]);
+  const hide = useCallback(() => {
+    clear();
+    setActive(false);
+  }, [clear]);
+
+  useEffect(() => {
+    const el = shell.current;
+    const barEl = bar.current;
+    if (!el || !barEl) return;
+    const inBar = (t: EventTarget | null) => t instanceof Node && barEl.contains(t);
+    const onMouse = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') poke();
+    };
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') hide();
+    };
+    const onDown = (e: PointerEvent) => {
+      touch.current = e.pointerType === 'touch';
+      if (inBar(e.target) && e.target instanceof HTMLInputElement) setDragging(true);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!touch.current) return;
+      if (inBar(e.target)) poke();
+      else if (barEl.dataset.visible === 'true') hide();
+      else poke();
+    };
+    const onKey = () => poke();
+    const onFocusIn = (e: FocusEvent) => {
+      if (e.target instanceof Element && e.target.matches(':focus-visible')) setFocused(true);
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!(e.relatedTarget instanceof Node && barEl.contains(e.relatedTarget))) setFocused(false);
+    };
+    const endDrag = () => {
+      setDragging(false);
+    };
+    el.addEventListener('pointerenter', onMouse);
+    el.addEventListener('pointermove', onMouse);
+    el.addEventListener('pointerleave', onLeave);
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('click', onClick);
+    barEl.addEventListener('keydown', onKey);
+    barEl.addEventListener('focusin', onFocusIn);
+    barEl.addEventListener('focusout', onFocusOut);
+    // Playback starting or resuming starts the countdown (the bar was up because of the pause).
+    video?.addEventListener('playing', poke);
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    return () => {
+      el.removeEventListener('pointerenter', onMouse);
+      el.removeEventListener('pointermove', onMouse);
+      el.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('pointerdown', onDown);
+      el.removeEventListener('click', onClick);
+      barEl.removeEventListener('keydown', onKey);
+      barEl.removeEventListener('focusin', onFocusIn);
+      barEl.removeEventListener('focusout', onFocusOut);
+      video?.removeEventListener('playing', poke);
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+      clear();
+    };
+  }, [shell, bar, video, poke, hide, clear]);
+
+  // After a drag ends the countdown starts again.
+  useEffect(() => {
+    if (!dragging) return;
+    return () => poke();
+  }, [dragging, poke]);
+
+  return paused || dragging || focused || active;
+}
+
+/**
  * E8: seek bar over `video.seekable` (the sliding DVR window) for a recorded live stream.
  * The right end is the live edge; "LIVE" returns to it; the label shows how far behind playback is.
  */
@@ -78,6 +176,8 @@ export function RewindBar({
   const [m, setM] = useState<Metrics | null>(null);
   const { paused, muted } = useVideoState(handle?.video ?? null);
   const [fullscreen, setFullscreen] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const visible = useAutoHide(fullscreenTarget, barRef, handle?.video ?? null, paused);
 
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement === fullscreenTarget.current);
@@ -119,84 +219,88 @@ export function RewindBar({
 
   return (
     <div
-      className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-3 py-2"
+      ref={barRef}
+      className="rewind-overlay absolute inset-x-0 bottom-0 z-10 px-2 pt-10 pb-1.5 text-white sm:px-3 sm:pb-2"
       data-testid="rewind-bar"
+      data-visible={visible}
       data-behind={Math.round(behind)}
       role="group"
       aria-label={t('rewindGroup')}
     >
-      <button
-        type="button"
-        className={ICON_BTN}
-        data-testid="rewind-play"
-        aria-pressed={!paused}
-        aria-label={paused ? t('rewindPlay') : t('rewindPause')}
-        disabled={!handle}
-        onClick={togglePlay}
-      >
-        {paused ? <PlayIcon width={18} height={18} /> : <PauseIcon width={18} height={18} />}
-      </button>
-      <button
-        type="button"
-        className={ICON_BTN}
-        data-testid="rewind-mute"
-        aria-pressed={muted}
-        aria-label={muted ? t('rewindUnmute') : t('rewindMute')}
-        disabled={!handle}
-        onClick={() => {
-          handle?.setMuted(!muted);
-        }}
-      >
-        {muted ? <VolumeOffIcon /> : <VolumeIcon />}
-      </button>
-      <button
-        type="button"
-        className="live-pill min-h-8 shrink-0 cursor-pointer px-3"
-        data-tone={atLive ? 'live' : 'offline'}
-        data-testid="rewind-live"
-        aria-pressed={atLive}
-        aria-label={t('rewindBackToLive')}
-        disabled={!usable}
-        onClick={() => handle?.goLive()}
-      >
-        {t('rewindLive')}
-      </button>
-      <input
-        type="range"
-        className="seek order-last h-8 min-w-0 basis-full cursor-pointer sm:order-none sm:flex-1 sm:basis-0 disabled:cursor-not-allowed disabled:opacity-50"
-        style={{ ['--pct' as string]: `${pct}%` }}
-        data-testid="rewind-seek"
-        aria-label={t('rewindSeek')}
-        aria-valuetext={
-          atLive ? t('rewindAtLive') : t('rewindBehind', { time: formatBehind(behind) })
-        }
-        min={m?.start ?? 0}
-        max={m?.edge ?? 1}
-        step="any"
-        value={m?.pos ?? 0}
-        disabled={!usable}
-        onChange={(e) => {
-          handle?.seekTo(Number(e.target.value));
-        }}
-      />
-      <span
-        className="min-w-[4.5rem] flex-1 text-right sm:flex-none sm:shrink-0 font-mono text-sm font-semibold tabular-nums"
-        data-testid="rewind-behind"
-        aria-live="off"
-      >
-        {!atLive && formatBehind(behind)}
-      </span>
-      <button
-        type="button"
-        className={ICON_BTN}
-        data-testid="rewind-fullscreen"
-        aria-pressed={fullscreen}
-        aria-label={fullscreen ? t('rewindExitFullscreen') : t('rewindFullscreen')}
-        disabled={!handle}
-        onClick={toggleFullscreen}
-      >
-        {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
-      </button>
+      <div className="rewind-row flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <button
+          type="button"
+          className={ICON_BTN}
+          data-testid="rewind-play"
+          aria-pressed={!paused}
+          aria-label={paused ? t('rewindPlay') : t('rewindPause')}
+          disabled={!handle}
+          onClick={togglePlay}
+        >
+          {paused ? <PlayIcon width={18} height={18} /> : <PauseIcon width={18} height={18} />}
+        </button>
+        <button
+          type="button"
+          className={ICON_BTN}
+          data-testid="rewind-mute"
+          aria-pressed={muted}
+          aria-label={muted ? t('rewindUnmute') : t('rewindMute')}
+          disabled={!handle}
+          onClick={() => {
+            handle?.setMuted(!muted);
+          }}
+        >
+          {muted ? <VolumeOffIcon /> : <VolumeIcon />}
+        </button>
+        <button
+          type="button"
+          className="live-pill min-h-8 shrink-0 cursor-pointer px-3"
+          data-tone={atLive ? 'live' : 'offline'}
+          data-testid="rewind-live"
+          aria-pressed={atLive}
+          aria-label={t('rewindBackToLive')}
+          disabled={!usable}
+          onClick={() => handle?.goLive()}
+        >
+          {t('rewindLive')}
+        </button>
+        <input
+          type="range"
+          className="seek order-first h-6 min-w-0 basis-full cursor-pointer sm:order-none sm:h-8 sm:flex-1 sm:basis-0 disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ ['--pct' as string]: `${pct}%` }}
+          data-testid="rewind-seek"
+          aria-label={t('rewindSeek')}
+          aria-valuetext={
+            atLive ? t('rewindAtLive') : t('rewindBehind', { time: formatBehind(behind) })
+          }
+          min={m?.start ?? 0}
+          max={m?.edge ?? 1}
+          step="any"
+          value={m?.pos ?? 0}
+          disabled={!usable}
+          onChange={(e) => {
+            handle?.seekTo(Number(e.target.value));
+          }}
+        />
+        <span
+          className="min-w-[4.5rem] flex-1 text-right sm:flex-none sm:shrink-0 font-mono text-sm font-semibold tabular-nums"
+          data-testid="rewind-behind"
+          aria-live="off"
+        >
+          {!atLive && formatBehind(behind)}
+        </span>
+        <button
+          type="button"
+          className={ICON_BTN}
+          data-testid="rewind-fullscreen"
+          aria-pressed={fullscreen}
+          aria-label={fullscreen ? t('rewindExitFullscreen') : t('rewindFullscreen')}
+          disabled={!handle}
+          onClick={toggleFullscreen}
+        >
+          {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+        </button>
+      </div>
     </div>
   );
 }

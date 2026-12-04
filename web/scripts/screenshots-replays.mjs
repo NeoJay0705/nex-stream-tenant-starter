@@ -68,12 +68,17 @@ for (const lang of langs) {
 
     // channel page, rewound by a few minutes: rewind bar with the "behind live" label + replays list
     await page.goto(origin + '/@aurora');
-    await page.getByTestId('rewind-bar').waitFor();
+    await page.getByTestId('rewind-bar').waitFor({ state: 'attached' });
+    const stage = page.getByTestId('stage');
+    // The overlay auto-hides: hover the player (as a user would) to show it.
+    const reveal = () => stage.hover({ position: { x: 60, y: 40 } });
     await page.waitForFunction(
       () => document.querySelector('[data-testid="channel-video"]')?.currentTime > 1,
       null,
       { timeout: 15000 },
     );
+    await reveal();
+    await page.getByTestId('rewind-bar').and(page.locator('[data-visible=true]')).waitFor();
     await shot('channel-rewind-live'); // at the live edge: no label
     const seek = page.getByTestId('rewind-seek');
     await seek.focus();
@@ -87,7 +92,13 @@ for (const lang of langs) {
       { timeout: 15000 },
     );
     await page.waitForTimeout(2500);
+    await reveal();
     await shot('channel-rewind');
+    // no pointer activity for > 3 s and no focus in the bar: the overlay is hidden
+    await seek.blur();
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(3500);
+    await shot('channel-rewind-hidden');
     await shot('channel-replays', { fullPage: true });
 
     // replay page
