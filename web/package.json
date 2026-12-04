@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:lan": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
     "gen:api": "node scripts/gen-api.mjs",

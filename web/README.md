@@ -9,6 +9,17 @@ pnpm --filter mock-server dev   # API on :4010
 pnpm --filter web dev           # app on :5173
 ```
 
+From other devices on the LAN (for example a phone), listen on all interfaces and point the
+mail links at this machine's LAN address:
+
+```sh
+WEB_ORIGIN=http://<lan-ip>:5173 pnpm --filter mock-server dev
+pnpm --filter web dev:lan       # app on <lan-ip>:5173
+```
+
+The mock always listens on all interfaces; only use this on a trusted network (dev routes and demo
+accounts are open).
+
 | Script                         | What it does                                                           |
 | ------------------------------ | ---------------------------------------------------------------------- |
 | `pnpm --filter web gen:api`    | Regenerates `src/api/schema.d.ts` from `api/openapi.yaml` (committed)  |
