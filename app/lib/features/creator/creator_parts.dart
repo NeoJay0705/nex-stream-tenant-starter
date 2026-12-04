@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_error.dart';
 import '../../core/channels/channels_repository.dart';
+import '../../core/session/session_controller.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/l10n_x.dart';
 import '../../ui/panels.dart';
@@ -74,6 +75,21 @@ class CreatorShell extends StatelessWidget {
   }
 }
 
+/// Guard of the creator pages: nothing for a guest (the creator branch stays mounted after a logout until the
+/// router leaves it), and everything below is keyed by the signed-in user id so no state is shared between accounts.
+class CreatorGuard extends ConsumerWidget {
+  const CreatorGuard({required this.builder, super.key});
+
+  final Widget Function(String userId) builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = ref.watch(currentUserIdProvider);
+    if (id == null) return const SizedBox.shrink();
+    return KeyedSubtree(key: ValueKey('creator-user-$id'), child: builder(id));
+  }
+}
+
 /// Loads (and keeps polled) the own channel; shows loading and error states around [builder].
 class WithChannel extends ConsumerWidget {
   const WithChannel({required this.builder, super.key});
@@ -83,15 +99,17 @@ class WithChannel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final q = ref.watch(myChannelProvider);
+    final id = ref.watch(currentUserIdProvider);
+    if (id == null) return const SizedBox.shrink();
+    final q = ref.watch(myChannelProvider(id));
     final channel = q.value;
-    if (channel != null) return builder(channel);
+    if (channel != null) return KeyedSubtree(key: ValueKey('channel-of-$id'), child: builder(channel));
     if (q.hasError) {
       return EmptyState(
         icon: Icons.error_outline,
         title: l.creatorLoadErrorTitle,
         body: localizeError(l, q.error!),
-        action: OutlinedButton(onPressed: () => ref.invalidate(myChannelProvider), child: Text(l.commonRetry)),
+        action: OutlinedButton(onPressed: () => ref.invalidate(myChannelProvider(id)), child: Text(l.commonRetry)),
       );
     }
     return Semantics(
@@ -260,15 +278,40 @@ class _StreamKeyRowState extends ConsumerState<StreamKeyRow> {
   String? _key;
   String? _error;
 
+  /// The account the cached key belongs to.
+  String? _owner;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The page left the screen (another tab, a covering route, a logout in another tab): hide and forget the key.
+    // The creator branch stays mounted in the IndexedStack, so this is what keeps the secret out of memory there.
+    if (!TickerMode.valuesOf(context).enabled) {
+      _shown = false;
+      _key = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _key = null; // the secret does not outlive the row
+    super.dispose();
+  }
+
   Future<String> _fetch() async {
+    final owner = _owner;
     final key = await ref.read(channelsRepositoryProvider).streamKey();
-    if (mounted) setState(() => _key = key);
+    // Another account (or none) by now: the key is not cached nor shown.
+    if (mounted && owner == _owner) setState(() => _key = key);
     return key;
   }
 
   Future<void> _toggle() async {
     if (_shown) {
-      setState(() => _shown = false);
+      setState(() {
+        _shown = false;
+        _key = null; // hiding forgets the key; showing or copying fetches it again
+      });
       return;
     }
     setState(() {
@@ -306,6 +349,14 @@ class _StreamKeyRowState extends ConsumerState<StreamKeyRow> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final owner = ref.watch(currentUserIdProvider);
+    if (owner != _owner) {
+      // First build, or the account changed under this row: nothing cached survives.
+      _owner = owner;
+      _shown = false;
+      _key = null;
+      _error = null;
+    }
     final visible = _shown && _key != null;
     final value = widget.prefix + (visible ? _key! : kStreamKeyMask);
     return Column(

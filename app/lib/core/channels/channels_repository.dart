@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_providers.dart';
 import '../api_error.dart';
+import '../session/session_controller.dart';
 import 'viewer_id.dart';
 
 /// Public channel and creator calls of the generated client (design §3). Every failure is an [ApiException].
@@ -72,15 +73,35 @@ final publicChannelProvider = FutureProvider.autoDispose.family<PublicChannel, S
   (ref, handle) => ref.watch(channelsRepositoryProvider).channel(handle),
 );
 
-/// The signed-in streamer's channel. Mutations publish the server's answer with [replace].
+/// The channel of the signed-in streamer [userId]. Mutations publish the server's answer with [replace].
+/// The provider is a family on the user id: another account never reads (not even while loading) the channel of the
+/// previous one.
 class MyChannelNotifier extends AsyncNotifier<CreatorChannel> {
+  MyChannelNotifier(this.userId);
+
+  final String userId;
+
   @override
-  Future<CreatorChannel> build() => ref.watch(channelsRepositoryProvider).myChannel();
+  Future<CreatorChannel> build() async {
+    // A session that ended or changed account makes this entry obsolete (no request for a guest).
+    if (ref.watch(currentUserIdProvider) != userId) throw StateError('session changed');
+    return ref.watch(channelsRepositoryProvider).myChannel();
+  }
 
   void replace(CreatorChannel channel) => state = AsyncData(channel);
 }
 
-final myChannelProvider = AsyncNotifierProvider.autoDispose<MyChannelNotifier, CreatorChannel>(MyChannelNotifier.new);
+final myChannelProvider = AsyncNotifierProvider.autoDispose.family<MyChannelNotifier, CreatorChannel, String>(
+  MyChannelNotifier.new,
+);
+
+extension MyChannelWidgetRef on WidgetRef {
+  /// Publishes the server's [channel] of [userId]; ignored when the session is another one by now.
+  void publishMyChannel(String? userId, CreatorChannel channel) {
+    if (userId == null || read(currentUserIdProvider) != userId) return;
+    read(myChannelProvider(userId).notifier).replace(channel);
+  }
+}
 
 /// Sends one viewer heartbeat for [handle] (D9): `viewer_id` is the install's random UUID.
 final sendHeartbeatProvider = Provider<Future<void> Function(String handle)>((ref) {

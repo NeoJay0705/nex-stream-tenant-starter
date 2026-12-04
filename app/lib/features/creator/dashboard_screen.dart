@@ -27,17 +27,19 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final handle = ref.watch(sessionControllerProvider).value?.handle;
-    return VisiblePoller(
-      onPoll: () => ref.invalidate(myChannelProvider),
-      child: CreatorShell(
-        page: CreatorPage.dashboard,
-        title: l.creatorTitle,
-        subtitle: l.creatorSubtitle,
-        children: [
-          WithChannel(
-            builder: (channel) => DashboardBody(channel: channel, handle: handle),
-          ),
-        ],
+    return CreatorGuard(
+      builder: (userId) => VisiblePoller(
+        onPoll: () => ref.invalidate(myChannelProvider(userId)),
+        child: CreatorShell(
+          page: CreatorPage.dashboard,
+          title: l.creatorTitle,
+          subtitle: l.creatorSubtitle,
+          children: [
+            WithChannel(
+              builder: (channel) => DashboardBody(channel: channel, handle: handle),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -276,13 +278,14 @@ class _EndDialogState extends ConsumerState<_EndDialog> {
     });
     final navigator = Navigator.of(context);
     try {
+      final userId = ref.read(currentUserIdProvider);
       final channel = await ref.read(channelsRepositoryProvider).endBroadcast();
-      ref.read(myChannelProvider.notifier).replace(channel);
+      if (mounted) ref.publishMyChannel(userId, channel);
       if (mounted) navigator.pop();
     } on ApiException catch (e) {
       if (e.status == 409) {
         // Already ended elsewhere (not_live): just refresh.
-        ref.invalidate(myChannelProvider);
+        if (mounted) ref.invalidate(myChannelProvider);
         if (mounted) navigator.pop();
         return;
       }

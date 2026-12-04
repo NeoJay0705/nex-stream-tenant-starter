@@ -53,12 +53,16 @@ class TestEnv {
     FakePlayerHost? player,
     this.clock,
     this.playerBuilder,
+    this.realSession = false,
   }) : repo = repo ?? MockAuthRepository(),
        channels = channels ?? FakeChannelsRepository(),
        player = player ?? FakePlayerHost(),
        store = MemoryKeyValueStore();
 
   final Me? me;
+
+  /// The real [SessionController] on [repo] (login and logout run for real) instead of [FakeSession].
+  final bool realSession;
   final MockAuthRepository repo;
   final FakeChannelsRepository channels;
   final FakePlayerHost player;
@@ -76,7 +80,7 @@ class TestEnv {
     streamPlayerBuilderProvider.overrideWithValue(playerBuilder ?? player.build),
     coverPickerProvider.overrideWithValue(picker),
     if (clock != null) clockProvider.overrideWithValue(clock!),
-    sessionControllerProvider.overrideWith(() => FakeSession(me)),
+    if (!realSession) sessionControllerProvider.overrideWith(() => FakeSession(me)),
   ];
 }
 

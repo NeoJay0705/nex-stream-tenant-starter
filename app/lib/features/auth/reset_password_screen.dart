@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_error.dart';
 import '../../core/session/auth_repository.dart';
+import '../../core/session/session_controller.dart';
 import '../../core/validators.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/l10n_x.dart';
@@ -40,6 +41,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(authRepositoryProvider).confirmPasswordReset(extractToken(_token.text), _password.text);
+      // The reset revoked all sessions of the account: drop the local one before the login screen.
+      await ref.read(sessionControllerProvider.notifier).endLocalSession();
       if (mounted) context.go('/login?notice=password-updated');
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = localizeError(l, e));

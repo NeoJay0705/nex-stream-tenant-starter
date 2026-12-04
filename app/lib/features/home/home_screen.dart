@@ -156,6 +156,7 @@ class _FeaturedCardState extends ConsumerState<FeaturedCard> {
                                 url: resolveApiUrl(ref.watch(apiBaseUrlProvider), url),
                                 muted: true,
                                 controls: false,
+                                pauseWhenHidden: true,
                                 onPlayingChanged: (p) {
                                   if (mounted && p != _playing) setState(() => _playing = p);
                                 },

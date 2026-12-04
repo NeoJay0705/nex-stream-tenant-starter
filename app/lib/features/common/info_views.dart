@@ -110,10 +110,11 @@ class _UnverifiedPromptState extends ConsumerState<UnverifiedPrompt> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final Me? me = ref.watch(sessionControllerProvider).value;
+    if (me == null) return const SizedBox.shrink(); // signed out: the router is leaving this page
     return InfoView(
       icon: Icons.mark_email_unread_outlined,
       title: l.creatorVerifyTitle,
-      body: l.creatorVerifyBody(me?.email ?? ''),
+      body: l.creatorVerifyBody(me.email),
       actions: [
         if (_error != null) ...[MessageBanner(_error!, kind: BannerKind.error), const Gap(NxSpace.s3)],
         if (_notice != null) ...[MessageBanner(_notice!, kind: BannerKind.success), const Gap(NxSpace.s3)],

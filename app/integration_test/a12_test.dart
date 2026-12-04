@@ -12,6 +12,7 @@ import 'package:nexlive/core/cover_picker.dart' show PickedImage;
 import 'package:nexlive/features/home/home_screen.dart';
 import 'package:nexlive/features/player/stream_player.dart';
 import 'package:nexlive/ui/channel_widgets.dart';
+import 'package:nexlive/ui/format.dart' show formatCount;
 
 import '../test/helpers/fakes.dart' show FakeCoverPicker, kPngBytes;
 import 'support.dart';
@@ -43,14 +44,24 @@ void main() {
       await app.go('/creator');
       await pumpUntil(tester, find.text(app.l.creatorVerifyTitle));
 
+      // Resend verification mail: the notice shows and a second verify mail is in the mailbox.
+      final before = (await dev.mailbox()).where((m) => m['to'] == 'newcomer@example.com' && m['kind'] == 'verify');
+      await tapText(tester, app.l.verifyResend);
+      await pumpUntil(tester, find.text(app.l.verifyResent), reason: 'resend notice');
+      final after = (await dev.mailbox()).where((m) => m['to'] == 'newcomer@example.com' && m['kind'] == 'verify');
+      expect(after.length, before.length + 1, reason: 'a new verification mail was sent');
+
       final token = await dev.mailToken('newcomer@example.com', 'verify');
       await app.go('/verify-email');
       await typeInto(tester, app.l.verifyTokenLabel, token);
       await tapText(tester, app.l.verifySubmit);
       await pumpUntil(tester, find.text(app.l.verifySuccessTitle));
 
-      // Preparing, then offline with the Server URL (A4 start).
+      // Preparing (about 2 s after the verification), then offline with the Server URL (A4 start).
       await app.go('/creator');
+      await pumpUntil(tester, find.text(app.l.creatorStatusPreparingTitle), reason: 'preparing status');
+      expect(find.byKey(const ValueKey('server-url-value')), findsNothing);
+      expect(find.byKey(const ValueKey('stream-key-value')), findsNothing);
       await pumpUntil(tester, find.text(app.l.creatorStatusOfflineTitle), reason: 'offline status');
       expect(find.byKey(const ValueKey('server-url-value')), findsOneWidget);
 
@@ -140,6 +151,15 @@ void main() {
       await pumpUntil(tester, find.text(app.l.creatorStatusLiveTitle));
       await app.go('/');
       await pumpUntil(tester, find.text('Android night stream'));
+      // The uploaded cover (picker override) is the image of the home card, not the generated gradient.
+      final streamerCard = find.ancestor(of: find.textContaining('@streamer'), matching: find.byType(ChannelCard));
+      final uploadedCover = find.descendant(
+        of: streamerCard,
+        matching: find.byWidgetPredicate(
+          (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url.contains('/media/covers/'),
+        ),
+      );
+      await pumpUntil(tester, uploadedCover, reason: 'the uploaded cover on the home card');
       await app.go('/creator');
       await pumpUntil(tester, find.byKey(const ValueKey('end-broadcast')));
       await tapKey(tester, 'end-broadcast');
@@ -157,17 +177,26 @@ void main() {
       await pumpUntil(tester, find.textContaining('@aurora').first);
       expect(find.byType(FeaturedCard), findsOneWidget);
 
+      // Featured: the live channel with the most viewers (seed, MOCK_DRIFT=0: aurora 1840, pixel_pete 620, ...).
+      Finder inFeatured(Finder f) => find.descendant(of: find.byType(FeaturedCard), matching: f);
+      expect(inFeatured(find.text('Aurora Vale')), findsOneWidget);
+      expect(inFeatured(find.textContaining('@aurora')), findsOneWidget);
+      expect(inFeatured(find.text(formatCount(1840, 'en'))), findsOneWidget);
+
       await dev.setState('aurora', 'offline');
       await pumpUntil(tester, find.textContaining('@aurora'), absent: true, reason: '@aurora on home');
+      // The next highest count takes over.
+      await pumpUntil(tester, inFeatured(find.textContaining('@pixel_pete')), reason: 'pixel_pete featured next');
+      expect(inFeatured(find.text(formatCount(620, 'en'))), findsOneWidget);
 
       await app.go('/@aurora');
-      await pumpUntil(tester, find.text(app.l.channelOfflineTitle('Aurora')));
+      await pumpUntil(tester, find.text(app.l.channelOfflineTitle('Aurora Vale')));
       await dev.setState('aurora', 'live');
       await pumpUntil(tester, find.byType(HlsPlayerView), reason: 'player after going live');
       await dev.setState('aurora', 'reconnecting');
       await pumpUntil(tester, find.text(app.l.channelReconnectingTitle));
       await dev.setState('aurora', 'offline');
-      await pumpUntil(tester, find.text(app.l.channelOfflineTitle('Aurora')));
+      await pumpUntil(tester, find.text(app.l.channelOfflineTitle('Aurora Vale')));
 
       await app.go('/@nobody-here');
       await pumpUntil(tester, find.text(app.l.channelNotFoundTitle));
@@ -292,7 +321,7 @@ void main() {
       await pumpUntil(tester, find.text(app.l.channelUnavailableTitle));
 
       await operator.enableChannel('streamer');
-      await pumpUntil(tester, find.text(app.l.channelOfflineTitle('Streamer')));
+      await pumpUntil(tester, find.text(app.l.channelOfflineTitle('Demo Streamer')));
       await app.go('/creator');
       await pumpUntil(tester, find.text(app.l.creatorStatusOfflineTitle));
     });

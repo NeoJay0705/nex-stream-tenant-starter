@@ -17,11 +17,13 @@ class GuideScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    return CreatorShell(
-      page: CreatorPage.guide,
-      title: l.guideTitle,
-      subtitle: l.guideSubtitle,
-      children: [WithChannel(builder: (channel) => GuideBody(channel: channel))],
+    return CreatorGuard(
+      builder: (_) => CreatorShell(
+        page: CreatorPage.guide,
+        title: l.guideTitle,
+        subtitle: l.guideSubtitle,
+        children: [WithChannel(builder: (channel) => GuideBody(channel: channel))],
+      ),
     );
   }
 }

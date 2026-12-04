@@ -26,40 +26,42 @@ class ChannelSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final me = ref.watch(sessionControllerProvider).value;
-    return CreatorShell(
-      page: CreatorPage.settings,
-      title: l.chSettingsTitle,
-      subtitle: l.chSettingsSubtitle,
-      children: [
-        WithChannel(
-          builder: (channel) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Section(
-                title: l.chTitleSection,
-                help: l.chTitleHelp,
-                child: _TitleForm(channel: channel, defaultName: me?.displayName ?? ''),
-              ),
-              const Gap(NxSpace.s4),
-              _Section(
-                title: l.chCoverSection,
-                help: l.chCoverHelp,
-                child: _CoverForm(
-                  channel: channel,
-                  handle: me?.handle ?? me?.displayName ?? '',
-                  displayName: me?.displayName ?? '',
+    return CreatorGuard(
+      builder: (_) => CreatorShell(
+        page: CreatorPage.settings,
+        title: l.chSettingsTitle,
+        subtitle: l.chSettingsSubtitle,
+        children: [
+          WithChannel(
+            builder: (channel) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Section(
+                  title: l.chTitleSection,
+                  help: l.chTitleHelp,
+                  child: _TitleForm(channel: channel, defaultName: me?.displayName ?? ''),
                 ),
-              ),
-              const Gap(NxSpace.s4),
-              _Section(
-                title: l.chQualitySection,
-                help: l.chQualityHelp,
-                child: _QualityForm(channel: channel),
-              ),
-            ],
+                const Gap(NxSpace.s4),
+                _Section(
+                  title: l.chCoverSection,
+                  help: l.chCoverHelp,
+                  child: _CoverForm(
+                    channel: channel,
+                    handle: me?.handle ?? me?.displayName ?? '',
+                    displayName: me?.displayName ?? '',
+                  ),
+                ),
+                const Gap(NxSpace.s4),
+                _Section(
+                  title: l.chQualitySection,
+                  help: l.chQualityHelp,
+                  child: _QualityForm(channel: channel),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -122,8 +124,9 @@ class _TitleFormState extends ConsumerState<_TitleForm> {
       _saved = false;
     });
     try {
+      final userId = ref.read(currentUserIdProvider);
       final updated = await ref.read(channelsRepositoryProvider).updateChannel(title: _controller.text.trim());
-      ref.read(myChannelProvider.notifier).replace(updated);
+      if (mounted) ref.publishMyChannel(userId, updated);
       if (mounted) setState(() => _saved = true);
     } on Object catch (e) {
       if (mounted) setState(() => _error = localizeError(context.l10n, e));
@@ -206,10 +209,11 @@ class _CoverFormState extends ConsumerState<_CoverForm> {
       _saved = false;
     });
     try {
+      final userId = ref.read(currentUserIdProvider);
       final updated = await ref
           .read(channelsRepositoryProvider)
           .uploadCover(cover.bytes, filename: _fileName ?? 'cover', mimeType: cover.mimeType);
-      ref.read(myChannelProvider.notifier).replace(updated);
+      if (mounted) ref.publishMyChannel(userId, updated);
       if (mounted) {
         setState(() {
           _saved = true;
@@ -316,8 +320,9 @@ class _QualityFormState extends ConsumerState<_QualityForm> {
       _savedUrl = null;
     });
     try {
+      final userId = ref.read(currentUserIdProvider);
       final updated = await ref.read(channelsRepositoryProvider).updateChannel(qualityMode: _mode);
-      ref.read(myChannelProvider.notifier).replace(updated);
+      if (mounted) ref.publishMyChannel(userId, updated);
       if (mounted) setState(() => _savedUrl = updated.serverUrl);
     } on Object catch (e) {
       if (mounted) setState(() => _error = localizeError(context.l10n, e));

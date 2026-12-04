@@ -33,6 +33,12 @@ class SessionController extends AsyncNotifier<Me?> {
     state = const AsyncData(null);
   }
 
+  /// Forgets the session without calling the server: a password reset revoked every session there (design §3).
+  Future<void> endLocalSession() async {
+    await _repo.clearSession();
+    state = const AsyncData(null);
+  }
+
   /// Reloads the account (after verification, for example). A dead session turns into a guest.
   Future<void> refresh() async {
     final me = await _repo.getMe();
@@ -63,3 +69,9 @@ class SessionController extends AsyncNotifier<Me?> {
 }
 
 final sessionControllerProvider = AsyncNotifierProvider<SessionController, Me?>(SessionController.new);
+
+/// Id of the signed-in account, null for a guest. Per-user state (own channel, stream key) depends on it, so it
+/// never survives a logout or a switch of account.
+final currentUserIdProvider = Provider<String?>(
+  (ref) => ref.watch(sessionControllerProvider.select((s) => s.value?.id)),
+);

@@ -52,7 +52,12 @@ class _VisiblePollerState extends State<VisiblePoller> with WidgetsBindingObserv
     final shouldRun = _tabActive && _foreground;
     if (shouldRun && _timer == null) {
       _timer = Timer.periodic(widget.interval, (_) => widget.onPoll());
-      if (pollNow) widget.onPoll();
+      // Not inside the build phase (`didChangeDependencies` runs there and `onPoll` may invalidate a provider).
+      if (pollNow) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _timer != null) widget.onPoll();
+        });
+      }
     } else if (!shouldRun) {
       _timer?.cancel();
       _timer = null;

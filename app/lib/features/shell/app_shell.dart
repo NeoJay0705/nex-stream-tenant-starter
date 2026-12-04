@@ -3,10 +3,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/locale.dart';
 import '../../core/session/session_controller.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/l10n_x.dart';
 import '../../ui/widgets.dart';
+
+/// Language switch of the app bar, reachable by guests too (P5). It sets the saved preference; `PATCH /me` only
+/// follows when someone is logged in (the locale controller decides).
+class LanguageMenu extends ConsumerWidget {
+  const LanguageMenu({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final saved = ref.watch(localePreferenceProvider);
+    PopupMenuItem<Locale?> item(Key key, String label, Locale? value) =>
+        CheckedPopupMenuItem<Locale?>(key: key, value: value, checked: saved == value, child: Text(label));
+    return PopupMenuButton<Locale?>(
+      key: const ValueKey('language-menu'),
+      tooltip: l.settingsLanguage,
+      icon: const Icon(Icons.language),
+      onSelected: (value) => ref.read(localePreferenceProvider.notifier).set(value),
+      itemBuilder: (context) => [
+        item(const ValueKey('language-system'), l.settingsLanguageSystem, null),
+        item(const ValueKey('language-en'), l.languageEnglish, kLocaleEn),
+        item(const ValueKey('language-zh-TW'), l.languageZhTw, kLocaleZhTw),
+      ],
+    );
+  }
+}
 
 /// App bar + bottom navigation around the tab branches (Home, My channel, Settings).
 class AppShell extends ConsumerWidget {
@@ -43,6 +69,7 @@ class AppShell extends ConsumerWidget {
       appBar: AppBar(
         title: const BrandMark(size: NxType.sizeXl),
         actions: [
+          const LanguageMenu(),
           if (!loggedIn) ...[
             TextButton(onPressed: () => context.push('/login'), child: Text(l.navLogin)),
             TextButton(onPressed: () => context.push('/signup'), child: Text(l.navSignup)),
