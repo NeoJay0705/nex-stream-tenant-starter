@@ -109,12 +109,6 @@
   "commonLoading": "載入中…",
   "commonBackHome": "回到首頁",
   "navCreator": "我的頻道",
-  "homePlaceholderTitle": "首頁",
-  "homePlaceholderBody": "直播頻道即將顯示在這裡。",
-  "channelPlaceholderTitle": "@{handle}",
-  "channelPlaceholderBody": "頻道頁面即將推出。",
-  "creatorPlaceholderTitle": "創作者後台",
-  "creatorPlaceholderBody": "你的頻道後台即將推出。",
   "verifyTokenLabel": "驗證碼",
   "verifyTokenHint": "貼上信件中的驗證碼，或連結裡 token= 後面的內容。",
   "verifySubmit": "驗證電子郵件",
@@ -133,5 +127,215 @@
   "signupGoLogin": "前往登入",
   "verifyLoginToResend": "請先登入，才能重新寄送驗證信。",
   "verifyToChannel": "前往我的頻道",
-  "resetRequestNew": "重新申請連結"
+  "resetRequestNew": "重新申請連結",
+  "commonViewers": "{count} 人正在觀看",
+  "@commonViewers": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "commonViewersAria": "{count} 位觀眾",
+  "@commonViewersAria": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFeatured": "精選直播",
+  "homeLiveNow": "正在直播",
+  "homeWatchNow": "立即觀看",
+  "homeCount": "{count} 個直播",
+  "@homeCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEmptyTitle": "目前沒有人在直播",
+  "homeEmptyBody": "直播一開始就會出現在這裡，稍後再回來看看。",
+  "homeErrorTitle": "無法載入直播頻道",
+  "homeErrorBody": "我們會持續重試，你也可以立即重試。",
+  "homeDefaultTitle": "{name} 的直播",
+  "@homeDefaultTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homePreviewLabel": "{name} 的靜音直播預覽",
+  "@homePreviewLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelOfflineTitle": "{name} 目前離線",
+  "@channelOfflineTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelOfflineBody": "這個頻道現在沒有在直播，請稍後再回來。",
+  "channelReconnectingTitle": "重新連線中…",
+  "channelReconnectingBody": "直播暫時中斷，很快就會恢復。",
+  "channelUnavailableTitle": "此頻道無法使用",
+  "channelUnavailableBody": "這個頻道已被停用，目前無法觀看。",
+  "channelNotFoundTitle": "找不到頻道",
+  "channelNotFoundBody": "沒有代號為 @{handle} 的頻道。",
+  "@channelNotFoundBody": {
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "channelPlayerLabel": "直播播放器",
+  "channelPlay": "播放",
+  "channelErrorTitle": "無法載入此頻道",
+  "verifyChecking": "正在驗證你的電子郵件…",
+  "verifyMissingBody": "請開啟信件中的驗證連結來完成驗證，也可以重新寄送一封。",
+  "resetMissingTitle": "缺少重設連結",
+  "resetMissingBody": "請開啟信件中的重設連結，或重新申請。",
+  "creatorNavAria": "創作者導覽",
+  "creatorNavDashboard": "後台",
+  "creatorNavSettings": "頻道設定",
+  "creatorNavGuide": "設定教學",
+  "creatorTitle": "創作者後台",
+  "creatorSubtitle": "管理你的頻道並開始直播。",
+  "creatorLoadErrorTitle": "無法載入你的頻道",
+  "creatorStatusPreparingTitle": "正在準備你的頻道…",
+  "creatorStatusPreparingBody": "通常只需要幾秒鐘。準備好後，伺服器網址與串流金鑰會立刻顯示在這裡。",
+  "creatorStatusOfflineTitle": "目前離線",
+  "creatorStatusOfflineBody": "用下方的伺服器網址與串流金鑰啟動你的編碼器，即可開始直播。",
+  "creatorStatusLiveTitle": "直播中",
+  "creatorStatusLiveBody": "觀眾可以在你的頻道頁觀看。",
+  "creatorLiveFor": "已直播 {duration}",
+  "@creatorLiveFor": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "creatorStatusReconnectingTitle": "重新連線中…",
+  "creatorStatusReconnectingBody": "你的編碼器連線中斷了。恢復之前，觀眾會看到重新連線畫面。",
+  "creatorStatusDisabledTitle": "已被營運人員停用",
+  "creatorStatusDisabledBody": "營運人員已停用你的頻道。在重新啟用之前，無法推流，頻道頁也無法瀏覽。",
+  "creatorEndBroadcast": "結束直播",
+  "creatorEndTitle": "要結束這場直播嗎？",
+  "creatorEndBody": "你的頻道會立刻對觀眾顯示為離線。",
+  "creatorEndEncoder": "請同時停止你的編碼器（OBS、Larix…）。如果它持續推流，重新連線會開始一場新的直播。",
+  "creatorConnection": "連接你的編碼器",
+  "creatorConnectionHelp": "把這些貼到 OBS、Larix 或任何 RTMPS 編碼器。設定教學會說明貼在哪裡。",
+  "creatorServerUrl": "伺服器網址",
+  "creatorStreamKey": "串流金鑰",
+  "creatorStreamKeyHidden": "串流金鑰已隱藏",
+  "creatorStreamKeyPrivate": "請妥善保管串流金鑰。任何人拿到它都能在你的頻道上直播。",
+  "creatorCopy": "複製",
+  "creatorCopied": "已複製",
+  "creatorCopyFailed": "複製失敗",
+  "creatorReset": "重設",
+  "creatorResetTitle": "要重設串流金鑰嗎？",
+  "creatorResetBody": "會產生新的串流金鑰。舊金鑰無法再用於新的推流，請記得在編碼器中更新。",
+  "creatorResetConfirm": "重設金鑰",
+  "creatorUrlChangedTitle": "伺服器網址已變更 — 請在編碼器中更新",
+  "creatorUrlChangedBody": "你的畫質模式已變更。下一場直播時，編碼器必須使用這個新的伺服器網址：",
+  "creatorPreview": "預覽我的頻道",
+  "creatorRecent": "最近的直播",
+  "creatorRecentEmpty": "還沒有直播紀錄。開始直播後會顯示在這裡。",
+  "creatorBroadcastLive": "直播中",
+  "creatorBroadcastInterrupted": "中斷",
+  "creatorBroadcastEnded": "已結束",
+  "creatorBroadcastDuration": "時長 {duration}",
+  "@creatorBroadcastDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldChannelTitle": "頻道標題",
+  "validChannelTitleMax": "最多 100 個字元。",
+  "chSettingsTitle": "頻道設定",
+  "chSettingsSubtitle": "頻道的標題、封面與畫質。",
+  "chTitleSection": "標題",
+  "chTitleHelp": "顯示在頻道頁與卡片上。留空則使用預設標題。",
+  "chCoverSection": "封面圖片",
+  "chCoverHelp": "JPEG、PNG 或 WebP，最大 5 MB。未上傳時會使用自動產生的封面。",
+  "chCoverChoose": "選擇圖片",
+  "chCoverNone": "尚未選擇檔案",
+  "chCoverUpload": "上傳封面",
+  "chCoverPreviewNote": "預覽 — 尚未上傳",
+  "chCoverBadType": "請使用 JPEG、PNG 或 WebP 圖片。",
+  "chCoverTooBig": "圖片超過 5 MB。",
+  "chCoverSaved": "封面已更新。",
+  "chQualitySection": "畫質",
+  "chQualityHelp": "決定你的直播如何傳送給觀眾。",
+  "chQualitySourceTitle": "僅原始畫質",
+  "chQualitySourceNote": "僅限 H.264 影像 + AAC 音訊，不轉碼。",
+  "chQualityAbrTitle": "多種畫質",
+  "chQualityAbrNote": "不限編碼；網路較慢的觀眾會看到較低畫質。",
+  "chQualityWarning": "畫質變更會套用到下一場直播，並且會更改伺服器網址。你需要在編碼器中更新伺服器網址。",
+  "chQualitySaved": "畫質已儲存。你的新伺服器網址是 {url} — 請在下一場直播前於編碼器中更新。",
+  "@chQualitySaved": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "chQualityToDashboard": "前往後台",
+  "guideTitle": "設定教學",
+  "guideSubtitle": "連接電腦上的 OBS，或手機上的 Larix Broadcaster。",
+  "guideTabsAria": "編碼器",
+  "guideTabObs": "OBS（桌面）",
+  "guideTabLarix": "Larix Broadcaster（手機）",
+  "guidePreparing": "你的頻道仍在準備中。準備好後，伺服器網址與串流金鑰會顯示在這裡。",
+  "guideObs1": "開啟 OBS Studio，進入「設定」→「直播」。",
+  "guideObs2": "將「服務」設為「自訂…」。",
+  "guideObs3": "把這個貼到「伺服器」：",
+  "guideObs4": "把這個貼到「串流金鑰」：",
+  "guideObs5": "開啟「設定」→「輸出」，套用下方的建議設定。",
+  "guideObs6": "按下「開始直播」。你的後台會在幾秒內顯示直播中。",
+  "guideLarix1": "從 App Store 或 Google Play 安裝 Larix Broadcaster。",
+  "guideLarix2": "開啟 Settings → Connections → New connection。",
+  "guideLarix3": "名稱隨意，並把這個完整網址貼到 URL（伺服器網址、一個斜線，再接串流金鑰）：",
+  "guideLarix4": "如果你的版本把網址與金鑰分成兩個欄位，請改用後台的伺服器網址與串流金鑰。",
+  "guideLarix5": "開啟 Settings → Video 與 Audio，套用下方的建議設定。",
+  "guideLarix6": "回到相機畫面，按下紅色錄影鈕。",
+  "guideFullUrl": "完整網址",
+  "guideRecommended": "建議的編碼器設定",
+  "guideSetVideoEncoder": "影像編碼器",
+  "guideValVideoEncoder": "x264，或硬體 H.264 編碼器",
+  "guideSetRate": "位元率控制",
+  "guideValRate": "CBR",
+  "guideSetVideo": "影像",
+  "guideValLarixVideo": "H.264、1280×720、30 fps",
+  "guideSetBitrate": "位元率",
+  "guideValObsBitrate": "3000–6000 Kbps",
+  "guideValLarixBitrate": "2000–4000 Kbps",
+  "guideSetKeyframe": "關鍵影格間隔",
+  "guideValKeyframe": "2 秒",
+  "guideSetAudio": "音訊",
+  "guideValAudio": "AAC、128 Kbps",
+  "guideCodecTitle": "編碼規則",
+  "guideCodecSource": "僅原始畫質：請送出 H.264 影像與 AAC 音訊，其他編碼不被接受。",
+  "guideCodecAbr": "多種畫質：接受任何編碼。",
+  "guideCodecCurrent": "你的頻道目前使用：{mode}。",
+  "@guideCodecCurrent": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "guideAbrNote": "測試環境中可能無法使用多種畫質。如果直播無法開始，請到頻道設定改回「僅原始畫質」。"
 }

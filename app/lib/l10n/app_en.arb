@@ -151,19 +151,6 @@
   "commonLoading": "Loading…",
   "commonBackHome": "Back to home",
   "navCreator": "My channel",
-  "homePlaceholderTitle": "Home",
-  "homePlaceholderBody": "Live channels will appear here soon.",
-  "channelPlaceholderTitle": "@{handle}",
-  "@channelPlaceholderTitle": {
-    "placeholders": {
-      "handle": {
-        "type": "String"
-      }
-    }
-  },
-  "channelPlaceholderBody": "The channel page is coming soon.",
-  "creatorPlaceholderTitle": "Creator dashboard",
-  "creatorPlaceholderBody": "Your channel dashboard is coming soon.",
   "verifyTokenLabel": "Verification token",
   "verifyTokenHint": "Paste the token from your email, or the token= part of the link.",
   "verifySubmit": "Verify email",
@@ -182,5 +169,215 @@
   "signupGoLogin": "Go to log in",
   "verifyLoginToResend": "Log in to request a new verification email.",
   "verifyToChannel": "Go to my channel",
-  "resetRequestNew": "Request a new link"
+  "resetRequestNew": "Request a new link",
+  "commonViewers": "{count} watching",
+  "@commonViewers": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "commonViewersAria": "{count} viewers",
+  "@commonViewersAria": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFeatured": "Featured",
+  "homeLiveNow": "Live now",
+  "homeWatchNow": "Watch now",
+  "homeCount": "{count} live",
+  "@homeCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEmptyTitle": "Nobody is live right now",
+  "homeEmptyBody": "Streams show up here the moment they start. Check back in a moment.",
+  "homeErrorTitle": "Couldn't load live channels",
+  "homeErrorBody": "We'll keep trying. You can also retry right now.",
+  "homeDefaultTitle": "{name}'s live",
+  "@homeDefaultTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homePreviewLabel": "Muted live preview of {name}",
+  "@homePreviewLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelOfflineTitle": "{name} is offline",
+  "@channelOfflineTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelOfflineBody": "This channel isn't streaming right now. Come back a little later.",
+  "channelReconnectingTitle": "Reconnecting…",
+  "channelReconnectingBody": "The stream was interrupted. It should be back in a moment.",
+  "channelUnavailableTitle": "This channel is unavailable",
+  "channelUnavailableBody": "The channel has been disabled and can't be watched right now.",
+  "channelNotFoundTitle": "Channel not found",
+  "channelNotFoundBody": "There is no channel with the handle @{handle}.",
+  "@channelNotFoundBody": {
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "channelPlayerLabel": "Stream player",
+  "channelPlay": "Play",
+  "channelErrorTitle": "Couldn't load this channel",
+  "verifyChecking": "Verifying your email…",
+  "verifyMissingBody": "Open the verification link from your email to finish. You can also request a new one.",
+  "resetMissingTitle": "Reset link missing",
+  "resetMissingBody": "Open the reset link from your email, or request a new one.",
+  "creatorNavAria": "Creator navigation",
+  "creatorNavDashboard": "Dashboard",
+  "creatorNavSettings": "Channel settings",
+  "creatorNavGuide": "Setup guide",
+  "creatorTitle": "Creator dashboard",
+  "creatorSubtitle": "Manage your channel and go live.",
+  "creatorLoadErrorTitle": "Couldn't load your channel",
+  "creatorStatusPreparingTitle": "Preparing your channel…",
+  "creatorStatusPreparingBody": "This usually takes a few seconds. Your Server URL and stream key appear here as soon as it's ready.",
+  "creatorStatusOfflineTitle": "You're offline",
+  "creatorStatusOfflineBody": "Start your encoder with the Server URL and stream key below to go live.",
+  "creatorStatusLiveTitle": "You're live",
+  "creatorStatusLiveBody": "Viewers can watch on your channel page.",
+  "creatorLiveFor": "Live for {duration}",
+  "@creatorLiveFor": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "creatorStatusReconnectingTitle": "Reconnecting…",
+  "creatorStatusReconnectingBody": "Your encoder's connection was interrupted. Viewers see a reconnecting screen until it comes back.",
+  "creatorStatusDisabledTitle": "Disabled by operator",
+  "creatorStatusDisabledBody": "An operator disabled your channel. Publishing is denied and your channel page is unavailable until it is enabled again.",
+  "creatorEndBroadcast": "End broadcast",
+  "creatorEndTitle": "End this broadcast?",
+  "creatorEndBody": "Your channel goes offline for viewers right away.",
+  "creatorEndEncoder": "Also stop your encoder (OBS, Larix…). If it keeps sending, a reconnect starts a new broadcast.",
+  "creatorConnection": "Connect your encoder",
+  "creatorConnectionHelp": "Paste these into OBS, Larix or any RTMPS encoder. The setup guide shows where.",
+  "creatorServerUrl": "Server URL",
+  "creatorStreamKey": "Stream key",
+  "creatorStreamKeyHidden": "Stream key hidden",
+  "creatorStreamKeyPrivate": "Keep your stream key private. Anyone who has it can broadcast on your channel.",
+  "creatorCopy": "Copy",
+  "creatorCopied": "Copied",
+  "creatorCopyFailed": "Copy failed",
+  "creatorReset": "Reset",
+  "creatorResetTitle": "Reset your stream key?",
+  "creatorResetBody": "A new stream key is generated. The old key stops working for new publishes, so update it in your encoder.",
+  "creatorResetConfirm": "Reset key",
+  "creatorUrlChangedTitle": "Server URL changed — update it in your encoder",
+  "creatorUrlChangedBody": "Your quality mode changed. For your next broadcast, your encoder must use this new Server URL:",
+  "creatorPreview": "Preview my channel",
+  "creatorRecent": "Recent broadcasts",
+  "creatorRecentEmpty": "No broadcasts yet. They show up here after you go live.",
+  "creatorBroadcastLive": "Live",
+  "creatorBroadcastInterrupted": "Interrupted",
+  "creatorBroadcastEnded": "Ended",
+  "creatorBroadcastDuration": "Duration {duration}",
+  "@creatorBroadcastDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldChannelTitle": "Channel title",
+  "validChannelTitleMax": "Use at most 100 characters.",
+  "chSettingsTitle": "Channel settings",
+  "chSettingsSubtitle": "Title, cover and quality of your channel.",
+  "chTitleSection": "Title",
+  "chTitleHelp": "Shown on your channel page and on cards. Leave it empty to use the default.",
+  "chCoverSection": "Cover image",
+  "chCoverHelp": "JPEG, PNG or WebP, up to 5 MB. Without one, a generated cover is used.",
+  "chCoverChoose": "Choose image",
+  "chCoverNone": "No file chosen",
+  "chCoverUpload": "Upload cover",
+  "chCoverPreviewNote": "Preview — not uploaded yet",
+  "chCoverBadType": "Use a JPEG, PNG or WebP image.",
+  "chCoverTooBig": "The image is larger than 5 MB.",
+  "chCoverSaved": "Cover updated.",
+  "chQualitySection": "Quality",
+  "chQualityHelp": "How your stream is delivered to viewers.",
+  "chQualitySourceTitle": "Original quality only",
+  "chQualitySourceNote": "H.264 video + AAC audio only, no transcoding.",
+  "chQualityAbrTitle": "Multiple qualities",
+  "chQualityAbrNote": "Any codec; viewers on slow networks get lower qualities.",
+  "chQualityWarning": "A quality change applies to your next broadcast and changes your Server URL. You will need to update the Server URL in your encoder.",
+  "chQualitySaved": "Quality saved. Your new Server URL is {url} — update it in your encoder before your next broadcast.",
+  "@chQualitySaved": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "chQualityToDashboard": "Go to dashboard",
+  "guideTitle": "Setup guide",
+  "guideSubtitle": "Connect OBS on your computer or Larix Broadcaster on your phone.",
+  "guideTabsAria": "Encoder",
+  "guideTabObs": "OBS (desktop)",
+  "guideTabLarix": "Larix Broadcaster (phone)",
+  "guidePreparing": "Your channel is still being prepared. Your Server URL and stream key appear here once it is ready.",
+  "guideObs1": "Open OBS Studio, then Settings → Stream.",
+  "guideObs2": "Set Service to “Custom…”.",
+  "guideObs3": "Paste this into Server:",
+  "guideObs4": "Paste this into Stream Key:",
+  "guideObs5": "Open Settings → Output and apply the recommended settings below.",
+  "guideObs6": "Click Start Streaming. Your dashboard shows LIVE within a few seconds.",
+  "guideLarix1": "Install Larix Broadcaster from the App Store or Google Play.",
+  "guideLarix2": "Open Settings → Connections → New connection.",
+  "guideLarix3": "Choose any name and paste this full URL into URL (Server URL, a slash, then your stream key):",
+  "guideLarix4": "If your version has separate fields, use the Server URL and the stream key from your dashboard instead.",
+  "guideLarix5": "Open Settings → Video and Audio and apply the recommended settings below.",
+  "guideLarix6": "Go back to the camera view and tap the red record button.",
+  "guideFullUrl": "Full URL",
+  "guideRecommended": "Recommended encoder settings",
+  "guideSetVideoEncoder": "Video encoder",
+  "guideValVideoEncoder": "x264, or a hardware H.264 encoder",
+  "guideSetRate": "Rate control",
+  "guideValRate": "CBR",
+  "guideSetVideo": "Video",
+  "guideValLarixVideo": "H.264, 1280×720, 30 fps",
+  "guideSetBitrate": "Bitrate",
+  "guideValObsBitrate": "3000–6000 Kbps",
+  "guideValLarixBitrate": "2000–4000 Kbps",
+  "guideSetKeyframe": "Keyframe interval",
+  "guideValKeyframe": "2 seconds",
+  "guideSetAudio": "Audio",
+  "guideValAudio": "AAC, 128 Kbps",
+  "guideCodecTitle": "Codec rule",
+  "guideCodecSource": "Original quality only: send H.264 video and AAC audio. Other codecs are not accepted.",
+  "guideCodecAbr": "Multiple qualities: any codec is accepted.",
+  "guideCodecCurrent": "Your channel uses: {mode}.",
+  "@guideCodecCurrent": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "guideAbrNote": "Multiple qualities may be unavailable in test environments. If your stream does not start, switch to Original quality only in Channel settings."
 }

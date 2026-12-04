@@ -42,4 +42,5 @@ final keyValueStoreProvider = Provider<KeyValueStore>((ref) => SecureKeyValueSto
 abstract final class StoreKeys {
   static const sessionToken = 'session_token';
   static const locale = 'locale';
+  static const viewerId = 'viewer_id';
 }

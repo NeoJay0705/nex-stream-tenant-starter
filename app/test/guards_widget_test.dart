@@ -1,6 +1,7 @@
 import 'package:api_client/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:nexlive/routing/router.dart';
 
 import 'helpers/test_app.dart';
 
@@ -34,18 +35,18 @@ void main() {
     expect(find.text('A new verification email is on its way.'), findsOneWidget);
   });
 
-  testWidgets('a verified user reaches the creator placeholder', (tester) async {
+  testWidgets('a verified user reaches the creator dashboard', (tester) async {
     await pumpApp(tester, TestEnv(me: fakeMe()));
     await tester.tap(find.text('My channel'));
     await tester.pumpAndSettle();
     expect(find.text('Creator dashboard'), findsOneWidget);
   });
 
-  testWidgets('an operator is kept out of the creator area', (tester) async {
+  testWidgets('an operator has no creator entry and is sent home from /creator', (tester) async {
     await pumpApp(tester, TestEnv(me: fakeMe(role: Role.operator_)));
-    await tester.tap(find.text('My channel'));
-    await tester.pumpAndSettle();
-    expect(find.text('Creator dashboard'), findsNothing);
-    expect(find.text('Live channels will appear here soon.'), findsOneWidget);
+    expect(find.text('My channel'), findsNothing);
+    expect(find.text('Home'), findsWidgets);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(guardRedirect(fakeMe(role: Role.operator_), Uri.parse('/creator/settings')), '/');
   });
 }

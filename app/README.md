@@ -20,22 +20,50 @@ iOS allows plain HTTP only to local-network hosts (`NSAllowsLocalNetworking`).
 
 ```sh
 flutter analyze
-dart format --set-exit-if-changed lib test
+dart format --set-exit-if-changed lib test integration_test
 flutter test                              # includes test/integration (starts the mock on port 4011)
 flutter test --exclude-tags integration   # without Node
 flutter build apk --debug
 ```
 
-The integration test needs Node 22 and `pnpm install` at the repository root. It starts
+The host integration tests (`test/integration`, tag `integration`) need Node 22 and `pnpm install` at the repository root. It starts
 `mock-server` on port 4011 (or reuses `MOCK_BASE_URL`), signs up, reads the verification token
 from `/dev/mailbox`, verifies, logs in with the token transport, reads `/me` and logs out.
+
+## On-device acceptance (A12)
+
+`integration_test/a12_test.dart` runs the app on Android against the mock server: A3 without admin, A4 (cover
+through the picker override), A5–A7 (state change visible within 10 s, count 2 with two viewers, the video
+position advances), A9, A10, and the suspend / disable effects, driven through the operator API with the seeded
+operator. It needs a device or emulator (it is not part of `flutter test`).
+
+```sh
+source <flutter-env>
+MOCK_DRIFT=0 pnpm --filter mock-server dev   # from the repository root; stable counts, port 4010
+adb reverse tcp:4010 tcp:4010                # the device reaches the host mock as localhost:4010
+flutter test integration_test -d <device>    # see `adb devices`; another origin: --dart-define=API_BASE_URL=...
+```
+
+The tests reset the mock (`POST /dev/reset`) before each test, so run them against a mock nobody else uses.
+`flutter analyze` compiles them on the host.
+
+## Preview screenshots
+
+`tool/preview_shots.sh [output-dir] [cjk-font-file]` renders the main screens with widget tests (fake data,
+a placeholder instead of video) at 390×844 logical px in English and Traditional Chinese into
+`output-dir` (default `<tmp>/t8-shots`). Inter is bundled; the CJK font is searched in the system font folders
+or given as the second argument (`PREVIEW_CJK_FONT`). The test (`test/preview/screenshots_test.dart`) is skipped
+unless `PREVIEW_SHOTS=1`, so plain `flutter test` does not write files.
 
 ## Layout
 
 | Path | Content |
 |---|---|
 | `lib/core` | config, secure storage, API providers (Dio + bearer interceptor), auth repository, session, locale, error mapping |
-| `lib/features` | account screens, settings, shell, placeholders for T8 (Home, Channel, Creator) |
+| `lib/core/channels` | channels repository (public, creator, heartbeat), viewer id (random UUID stored once per install) |
+| `lib/core` (more) | `cover_picker.dart` (`image_picker` behind `coverPickerProvider`, client-side type and size checks), `clock.dart` |
+| `lib/features` | account screens, settings, shell with the bottom navigation, `home`, `channel`, `player` (`video_player` HLS), `creator` (dashboard, channel settings, setup guide), `common` |
+| `lib/ui` | shared widgets: generated cover (same algorithm as `web/src/lib/cover.ts`), LIVE badge, viewer count, 5 s visible poller |
 | `lib/routing` | go_router with the guards (`guardRedirect`) |
 | `lib/theme` | `tokens.g.dart` (generated: `node scripts/gen-tokens.mjs --dart`) and the dark Material 3 theme |
 | `lib/l10n` | ARB files (`app_en.arb`, `app_zh_TW.arb`) and generated `AppLocalizations` (`flutter gen-l10n`) |

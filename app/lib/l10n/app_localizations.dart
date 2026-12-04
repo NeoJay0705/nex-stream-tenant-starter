@@ -746,42 +746,6 @@ abstract class AppLocalizations {
   /// **'My channel'**
   String get navCreator;
 
-  /// No description provided for @homePlaceholderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get homePlaceholderTitle;
-
-  /// No description provided for @homePlaceholderBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Live channels will appear here soon.'**
-  String get homePlaceholderBody;
-
-  /// No description provided for @channelPlaceholderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'@{handle}'**
-  String channelPlaceholderTitle(String handle);
-
-  /// No description provided for @channelPlaceholderBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The channel page is coming soon.'**
-  String get channelPlaceholderBody;
-
-  /// No description provided for @creatorPlaceholderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Creator dashboard'**
-  String get creatorPlaceholderTitle;
-
-  /// No description provided for @creatorPlaceholderBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your channel dashboard is coming soon.'**
-  String get creatorPlaceholderBody;
-
   /// No description provided for @verifyTokenLabel.
   ///
   /// In en, this message translates to:
@@ -895,6 +859,804 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Request a new link'**
   String get resetRequestNew;
+
+  /// No description provided for @commonViewers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} watching'**
+  String commonViewers(String count);
+
+  /// No description provided for @commonViewersAria.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} viewers'**
+  String commonViewersAria(String count);
+
+  /// No description provided for @homeFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get homeFeatured;
+
+  /// No description provided for @homeLiveNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Live now'**
+  String get homeLiveNow;
+
+  /// No description provided for @homeWatchNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch now'**
+  String get homeWatchNow;
+
+  /// No description provided for @homeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} live'**
+  String homeCount(String count);
+
+  /// No description provided for @homeEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is live right now'**
+  String get homeEmptyTitle;
+
+  /// No description provided for @homeEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Streams show up here the moment they start. Check back in a moment.'**
+  String get homeEmptyBody;
+
+  /// No description provided for @homeErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load live channels'**
+  String get homeErrorTitle;
+
+  /// No description provided for @homeErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll keep trying. You can also retry right now.'**
+  String get homeErrorBody;
+
+  /// No description provided for @homeDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s live'**
+  String homeDefaultTitle(String name);
+
+  /// No description provided for @homePreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted live preview of {name}'**
+  String homePreviewLabel(String name);
+
+  /// No description provided for @channelOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is offline'**
+  String channelOfflineTitle(String name);
+
+  /// No description provided for @channelOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This channel isn\'t streaming right now. Come back a little later.'**
+  String get channelOfflineBody;
+
+  /// No description provided for @channelReconnectingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get channelReconnectingTitle;
+
+  /// No description provided for @channelReconnectingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The stream was interrupted. It should be back in a moment.'**
+  String get channelReconnectingBody;
+
+  /// No description provided for @channelUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This channel is unavailable'**
+  String get channelUnavailableTitle;
+
+  /// No description provided for @channelUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The channel has been disabled and can\'t be watched right now.'**
+  String get channelUnavailableBody;
+
+  /// No description provided for @channelNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel not found'**
+  String get channelNotFoundTitle;
+
+  /// No description provided for @channelNotFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no channel with the handle @{handle}.'**
+  String channelNotFoundBody(String handle);
+
+  /// No description provided for @channelPlayerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream player'**
+  String get channelPlayerLabel;
+
+  /// No description provided for @channelPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get channelPlay;
+
+  /// No description provided for @channelErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this channel'**
+  String get channelErrorTitle;
+
+  /// No description provided for @verifyChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying your email…'**
+  String get verifyChecking;
+
+  /// No description provided for @verifyMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the verification link from your email to finish. You can also request a new one.'**
+  String get verifyMissingBody;
+
+  /// No description provided for @resetMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset link missing'**
+  String get resetMissingTitle;
+
+  /// No description provided for @resetMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the reset link from your email, or request a new one.'**
+  String get resetMissingBody;
+
+  /// No description provided for @creatorNavAria.
+  ///
+  /// In en, this message translates to:
+  /// **'Creator navigation'**
+  String get creatorNavAria;
+
+  /// No description provided for @creatorNavDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get creatorNavDashboard;
+
+  /// No description provided for @creatorNavSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel settings'**
+  String get creatorNavSettings;
+
+  /// No description provided for @creatorNavGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup guide'**
+  String get creatorNavGuide;
+
+  /// No description provided for @creatorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Creator dashboard'**
+  String get creatorTitle;
+
+  /// No description provided for @creatorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your channel and go live.'**
+  String get creatorSubtitle;
+
+  /// No description provided for @creatorLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your channel'**
+  String get creatorLoadErrorTitle;
+
+  /// No description provided for @creatorStatusPreparingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your channel…'**
+  String get creatorStatusPreparingTitle;
+
+  /// No description provided for @creatorStatusPreparingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This usually takes a few seconds. Your Server URL and stream key appear here as soon as it\'s ready.'**
+  String get creatorStatusPreparingBody;
+
+  /// No description provided for @creatorStatusOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get creatorStatusOfflineTitle;
+
+  /// No description provided for @creatorStatusOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your encoder with the Server URL and stream key below to go live.'**
+  String get creatorStatusOfflineBody;
+
+  /// No description provided for @creatorStatusLiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re live'**
+  String get creatorStatusLiveTitle;
+
+  /// No description provided for @creatorStatusLiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewers can watch on your channel page.'**
+  String get creatorStatusLiveBody;
+
+  /// No description provided for @creatorLiveFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Live for {duration}'**
+  String creatorLiveFor(String duration);
+
+  /// No description provided for @creatorStatusReconnectingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get creatorStatusReconnectingTitle;
+
+  /// No description provided for @creatorStatusReconnectingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your encoder\'s connection was interrupted. Viewers see a reconnecting screen until it comes back.'**
+  String get creatorStatusReconnectingBody;
+
+  /// No description provided for @creatorStatusDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled by operator'**
+  String get creatorStatusDisabledTitle;
+
+  /// No description provided for @creatorStatusDisabledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An operator disabled your channel. Publishing is denied and your channel page is unavailable until it is enabled again.'**
+  String get creatorStatusDisabledBody;
+
+  /// No description provided for @creatorEndBroadcast.
+  ///
+  /// In en, this message translates to:
+  /// **'End broadcast'**
+  String get creatorEndBroadcast;
+
+  /// No description provided for @creatorEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End this broadcast?'**
+  String get creatorEndTitle;
+
+  /// No description provided for @creatorEndBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your channel goes offline for viewers right away.'**
+  String get creatorEndBody;
+
+  /// No description provided for @creatorEndEncoder.
+  ///
+  /// In en, this message translates to:
+  /// **'Also stop your encoder (OBS, Larix…). If it keeps sending, a reconnect starts a new broadcast.'**
+  String get creatorEndEncoder;
+
+  /// No description provided for @creatorConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your encoder'**
+  String get creatorConnection;
+
+  /// No description provided for @creatorConnectionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste these into OBS, Larix or any RTMPS encoder. The setup guide shows where.'**
+  String get creatorConnectionHelp;
+
+  /// No description provided for @creatorServerUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get creatorServerUrl;
+
+  /// No description provided for @creatorStreamKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream key'**
+  String get creatorStreamKey;
+
+  /// No description provided for @creatorStreamKeyHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream key hidden'**
+  String get creatorStreamKeyHidden;
+
+  /// No description provided for @creatorStreamKeyPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your stream key private. Anyone who has it can broadcast on your channel.'**
+  String get creatorStreamKeyPrivate;
+
+  /// No description provided for @creatorCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get creatorCopy;
+
+  /// No description provided for @creatorCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get creatorCopied;
+
+  /// No description provided for @creatorCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy failed'**
+  String get creatorCopyFailed;
+
+  /// No description provided for @creatorReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get creatorReset;
+
+  /// No description provided for @creatorResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your stream key?'**
+  String get creatorResetTitle;
+
+  /// No description provided for @creatorResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A new stream key is generated. The old key stops working for new publishes, so update it in your encoder.'**
+  String get creatorResetBody;
+
+  /// No description provided for @creatorResetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset key'**
+  String get creatorResetConfirm;
+
+  /// No description provided for @creatorUrlChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL changed — update it in your encoder'**
+  String get creatorUrlChangedTitle;
+
+  /// No description provided for @creatorUrlChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quality mode changed. For your next broadcast, your encoder must use this new Server URL:'**
+  String get creatorUrlChangedBody;
+
+  /// No description provided for @creatorPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview my channel'**
+  String get creatorPreview;
+
+  /// No description provided for @creatorRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent broadcasts'**
+  String get creatorRecent;
+
+  /// No description provided for @creatorRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No broadcasts yet. They show up here after you go live.'**
+  String get creatorRecentEmpty;
+
+  /// No description provided for @creatorBroadcastLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get creatorBroadcastLive;
+
+  /// No description provided for @creatorBroadcastInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted'**
+  String get creatorBroadcastInterrupted;
+
+  /// No description provided for @creatorBroadcastEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get creatorBroadcastEnded;
+
+  /// No description provided for @creatorBroadcastDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {duration}'**
+  String creatorBroadcastDuration(String duration);
+
+  /// No description provided for @fieldChannelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel title'**
+  String get fieldChannelTitle;
+
+  /// No description provided for @validChannelTitleMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 100 characters.'**
+  String get validChannelTitleMax;
+
+  /// No description provided for @chSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel settings'**
+  String get chSettingsTitle;
+
+  /// No description provided for @chSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title, cover and quality of your channel.'**
+  String get chSettingsSubtitle;
+
+  /// No description provided for @chTitleSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get chTitleSection;
+
+  /// No description provided for @chTitleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on your channel page and on cards. Leave it empty to use the default.'**
+  String get chTitleHelp;
+
+  /// No description provided for @chCoverSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover image'**
+  String get chCoverSection;
+
+  /// No description provided for @chCoverHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'JPEG, PNG or WebP, up to 5 MB. Without one, a generated cover is used.'**
+  String get chCoverHelp;
+
+  /// No description provided for @chCoverChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose image'**
+  String get chCoverChoose;
+
+  /// No description provided for @chCoverNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No file chosen'**
+  String get chCoverNone;
+
+  /// No description provided for @chCoverUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload cover'**
+  String get chCoverUpload;
+
+  /// No description provided for @chCoverPreviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview — not uploaded yet'**
+  String get chCoverPreviewNote;
+
+  /// No description provided for @chCoverBadType.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a JPEG, PNG or WebP image.'**
+  String get chCoverBadType;
+
+  /// No description provided for @chCoverTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'The image is larger than 5 MB.'**
+  String get chCoverTooBig;
+
+  /// No description provided for @chCoverSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover updated.'**
+  String get chCoverSaved;
+
+  /// No description provided for @chQualitySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get chQualitySection;
+
+  /// No description provided for @chQualityHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How your stream is delivered to viewers.'**
+  String get chQualityHelp;
+
+  /// No description provided for @chQualitySourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Original quality only'**
+  String get chQualitySourceTitle;
+
+  /// No description provided for @chQualitySourceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'H.264 video + AAC audio only, no transcoding.'**
+  String get chQualitySourceNote;
+
+  /// No description provided for @chQualityAbrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple qualities'**
+  String get chQualityAbrTitle;
+
+  /// No description provided for @chQualityAbrNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Any codec; viewers on slow networks get lower qualities.'**
+  String get chQualityAbrNote;
+
+  /// No description provided for @chQualityWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'A quality change applies to your next broadcast and changes your Server URL. You will need to update the Server URL in your encoder.'**
+  String get chQualityWarning;
+
+  /// No description provided for @chQualitySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality saved. Your new Server URL is {url} — update it in your encoder before your next broadcast.'**
+  String chQualitySaved(String url);
+
+  /// No description provided for @chQualityToDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to dashboard'**
+  String get chQualityToDashboard;
+
+  /// No description provided for @guideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup guide'**
+  String get guideTitle;
+
+  /// No description provided for @guideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect OBS on your computer or Larix Broadcaster on your phone.'**
+  String get guideSubtitle;
+
+  /// No description provided for @guideTabsAria.
+  ///
+  /// In en, this message translates to:
+  /// **'Encoder'**
+  String get guideTabsAria;
+
+  /// No description provided for @guideTabObs.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS (desktop)'**
+  String get guideTabObs;
+
+  /// No description provided for @guideTabLarix.
+  ///
+  /// In en, this message translates to:
+  /// **'Larix Broadcaster (phone)'**
+  String get guideTabLarix;
+
+  /// No description provided for @guidePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your channel is still being prepared. Your Server URL and stream key appear here once it is ready.'**
+  String get guidePreparing;
+
+  /// No description provided for @guideObs1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open OBS Studio, then Settings → Stream.'**
+  String get guideObs1;
+
+  /// No description provided for @guideObs2.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Service to “Custom…”.'**
+  String get guideObs2;
+
+  /// No description provided for @guideObs3.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste this into Server:'**
+  String get guideObs3;
+
+  /// No description provided for @guideObs4.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste this into Stream Key:'**
+  String get guideObs4;
+
+  /// No description provided for @guideObs5.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings → Output and apply the recommended settings below.'**
+  String get guideObs5;
+
+  /// No description provided for @guideObs6.
+  ///
+  /// In en, this message translates to:
+  /// **'Click Start Streaming. Your dashboard shows LIVE within a few seconds.'**
+  String get guideObs6;
+
+  /// No description provided for @guideLarix1.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Larix Broadcaster from the App Store or Google Play.'**
+  String get guideLarix1;
+
+  /// No description provided for @guideLarix2.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings → Connections → New connection.'**
+  String get guideLarix2;
+
+  /// No description provided for @guideLarix3.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose any name and paste this full URL into URL (Server URL, a slash, then your stream key):'**
+  String get guideLarix3;
+
+  /// No description provided for @guideLarix4.
+  ///
+  /// In en, this message translates to:
+  /// **'If your version has separate fields, use the Server URL and the stream key from your dashboard instead.'**
+  String get guideLarix4;
+
+  /// No description provided for @guideLarix5.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings → Video and Audio and apply the recommended settings below.'**
+  String get guideLarix5;
+
+  /// No description provided for @guideLarix6.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the camera view and tap the red record button.'**
+  String get guideLarix6;
+
+  /// No description provided for @guideFullUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Full URL'**
+  String get guideFullUrl;
+
+  /// No description provided for @guideRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended encoder settings'**
+  String get guideRecommended;
+
+  /// No description provided for @guideSetVideoEncoder.
+  ///
+  /// In en, this message translates to:
+  /// **'Video encoder'**
+  String get guideSetVideoEncoder;
+
+  /// No description provided for @guideValVideoEncoder.
+  ///
+  /// In en, this message translates to:
+  /// **'x264, or a hardware H.264 encoder'**
+  String get guideValVideoEncoder;
+
+  /// No description provided for @guideSetRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate control'**
+  String get guideSetRate;
+
+  /// No description provided for @guideValRate.
+  ///
+  /// In en, this message translates to:
+  /// **'CBR'**
+  String get guideValRate;
+
+  /// No description provided for @guideSetVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get guideSetVideo;
+
+  /// No description provided for @guideValLarixVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'H.264, 1280×720, 30 fps'**
+  String get guideValLarixVideo;
+
+  /// No description provided for @guideSetBitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitrate'**
+  String get guideSetBitrate;
+
+  /// No description provided for @guideValObsBitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'3000–6000 Kbps'**
+  String get guideValObsBitrate;
+
+  /// No description provided for @guideValLarixBitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'2000–4000 Kbps'**
+  String get guideValLarixBitrate;
+
+  /// No description provided for @guideSetKeyframe.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyframe interval'**
+  String get guideSetKeyframe;
+
+  /// No description provided for @guideValKeyframe.
+  ///
+  /// In en, this message translates to:
+  /// **'2 seconds'**
+  String get guideValKeyframe;
+
+  /// No description provided for @guideSetAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get guideSetAudio;
+
+  /// No description provided for @guideValAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'AAC, 128 Kbps'**
+  String get guideValAudio;
+
+  /// No description provided for @guideCodecTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Codec rule'**
+  String get guideCodecTitle;
+
+  /// No description provided for @guideCodecSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Original quality only: send H.264 video and AAC audio. Other codecs are not accepted.'**
+  String get guideCodecSource;
+
+  /// No description provided for @guideCodecAbr.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple qualities: any codec is accepted.'**
+  String get guideCodecAbr;
+
+  /// No description provided for @guideCodecCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your channel uses: {mode}.'**
+  String guideCodecCurrent(String mode);
+
+  /// No description provided for @guideAbrNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple qualities may be unavailable in test environments. If your stream does not start, switch to Original quality only in Channel settings.'**
+  String get guideAbrNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

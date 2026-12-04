@@ -350,26 +350,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navCreator => 'My channel';
 
   @override
-  String get homePlaceholderTitle => 'Home';
-
-  @override
-  String get homePlaceholderBody => 'Live channels will appear here soon.';
-
-  @override
-  String channelPlaceholderTitle(String handle) {
-    return '@$handle';
-  }
-
-  @override
-  String get channelPlaceholderBody => 'The channel page is coming soon.';
-
-  @override
-  String get creatorPlaceholderTitle => 'Creator dashboard';
-
-  @override
-  String get creatorPlaceholderBody => 'Your channel dashboard is coming soon.';
-
-  @override
   String get verifyTokenLabel => 'Verification token';
 
   @override
@@ -425,4 +405,439 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetRequestNew => 'Request a new link';
+
+  @override
+  String commonViewers(String count) {
+    return '$count watching';
+  }
+
+  @override
+  String commonViewersAria(String count) {
+    return '$count viewers';
+  }
+
+  @override
+  String get homeFeatured => 'Featured';
+
+  @override
+  String get homeLiveNow => 'Live now';
+
+  @override
+  String get homeWatchNow => 'Watch now';
+
+  @override
+  String homeCount(String count) {
+    return '$count live';
+  }
+
+  @override
+  String get homeEmptyTitle => 'Nobody is live right now';
+
+  @override
+  String get homeEmptyBody => 'Streams show up here the moment they start. Check back in a moment.';
+
+  @override
+  String get homeErrorTitle => 'Couldn\'t load live channels';
+
+  @override
+  String get homeErrorBody => 'We\'ll keep trying. You can also retry right now.';
+
+  @override
+  String homeDefaultTitle(String name) {
+    return '$name\'s live';
+  }
+
+  @override
+  String homePreviewLabel(String name) {
+    return 'Muted live preview of $name';
+  }
+
+  @override
+  String channelOfflineTitle(String name) {
+    return '$name is offline';
+  }
+
+  @override
+  String get channelOfflineBody => 'This channel isn\'t streaming right now. Come back a little later.';
+
+  @override
+  String get channelReconnectingTitle => 'Reconnecting…';
+
+  @override
+  String get channelReconnectingBody => 'The stream was interrupted. It should be back in a moment.';
+
+  @override
+  String get channelUnavailableTitle => 'This channel is unavailable';
+
+  @override
+  String get channelUnavailableBody => 'The channel has been disabled and can\'t be watched right now.';
+
+  @override
+  String get channelNotFoundTitle => 'Channel not found';
+
+  @override
+  String channelNotFoundBody(String handle) {
+    return 'There is no channel with the handle @$handle.';
+  }
+
+  @override
+  String get channelPlayerLabel => 'Stream player';
+
+  @override
+  String get channelPlay => 'Play';
+
+  @override
+  String get channelErrorTitle => 'Couldn\'t load this channel';
+
+  @override
+  String get verifyChecking => 'Verifying your email…';
+
+  @override
+  String get verifyMissingBody =>
+      'Open the verification link from your email to finish. You can also request a new one.';
+
+  @override
+  String get resetMissingTitle => 'Reset link missing';
+
+  @override
+  String get resetMissingBody => 'Open the reset link from your email, or request a new one.';
+
+  @override
+  String get creatorNavAria => 'Creator navigation';
+
+  @override
+  String get creatorNavDashboard => 'Dashboard';
+
+  @override
+  String get creatorNavSettings => 'Channel settings';
+
+  @override
+  String get creatorNavGuide => 'Setup guide';
+
+  @override
+  String get creatorTitle => 'Creator dashboard';
+
+  @override
+  String get creatorSubtitle => 'Manage your channel and go live.';
+
+  @override
+  String get creatorLoadErrorTitle => 'Couldn\'t load your channel';
+
+  @override
+  String get creatorStatusPreparingTitle => 'Preparing your channel…';
+
+  @override
+  String get creatorStatusPreparingBody =>
+      'This usually takes a few seconds. Your Server URL and stream key appear here as soon as it\'s ready.';
+
+  @override
+  String get creatorStatusOfflineTitle => 'You\'re offline';
+
+  @override
+  String get creatorStatusOfflineBody => 'Start your encoder with the Server URL and stream key below to go live.';
+
+  @override
+  String get creatorStatusLiveTitle => 'You\'re live';
+
+  @override
+  String get creatorStatusLiveBody => 'Viewers can watch on your channel page.';
+
+  @override
+  String creatorLiveFor(String duration) {
+    return 'Live for $duration';
+  }
+
+  @override
+  String get creatorStatusReconnectingTitle => 'Reconnecting…';
+
+  @override
+  String get creatorStatusReconnectingBody =>
+      'Your encoder\'s connection was interrupted. Viewers see a reconnecting screen until it comes back.';
+
+  @override
+  String get creatorStatusDisabledTitle => 'Disabled by operator';
+
+  @override
+  String get creatorStatusDisabledBody =>
+      'An operator disabled your channel. Publishing is denied and your channel page is unavailable until it is enabled again.';
+
+  @override
+  String get creatorEndBroadcast => 'End broadcast';
+
+  @override
+  String get creatorEndTitle => 'End this broadcast?';
+
+  @override
+  String get creatorEndBody => 'Your channel goes offline for viewers right away.';
+
+  @override
+  String get creatorEndEncoder =>
+      'Also stop your encoder (OBS, Larix…). If it keeps sending, a reconnect starts a new broadcast.';
+
+  @override
+  String get creatorConnection => 'Connect your encoder';
+
+  @override
+  String get creatorConnectionHelp => 'Paste these into OBS, Larix or any RTMPS encoder. The setup guide shows where.';
+
+  @override
+  String get creatorServerUrl => 'Server URL';
+
+  @override
+  String get creatorStreamKey => 'Stream key';
+
+  @override
+  String get creatorStreamKeyHidden => 'Stream key hidden';
+
+  @override
+  String get creatorStreamKeyPrivate =>
+      'Keep your stream key private. Anyone who has it can broadcast on your channel.';
+
+  @override
+  String get creatorCopy => 'Copy';
+
+  @override
+  String get creatorCopied => 'Copied';
+
+  @override
+  String get creatorCopyFailed => 'Copy failed';
+
+  @override
+  String get creatorReset => 'Reset';
+
+  @override
+  String get creatorResetTitle => 'Reset your stream key?';
+
+  @override
+  String get creatorResetBody =>
+      'A new stream key is generated. The old key stops working for new publishes, so update it in your encoder.';
+
+  @override
+  String get creatorResetConfirm => 'Reset key';
+
+  @override
+  String get creatorUrlChangedTitle => 'Server URL changed — update it in your encoder';
+
+  @override
+  String get creatorUrlChangedBody =>
+      'Your quality mode changed. For your next broadcast, your encoder must use this new Server URL:';
+
+  @override
+  String get creatorPreview => 'Preview my channel';
+
+  @override
+  String get creatorRecent => 'Recent broadcasts';
+
+  @override
+  String get creatorRecentEmpty => 'No broadcasts yet. They show up here after you go live.';
+
+  @override
+  String get creatorBroadcastLive => 'Live';
+
+  @override
+  String get creatorBroadcastInterrupted => 'Interrupted';
+
+  @override
+  String get creatorBroadcastEnded => 'Ended';
+
+  @override
+  String creatorBroadcastDuration(String duration) {
+    return 'Duration $duration';
+  }
+
+  @override
+  String get fieldChannelTitle => 'Channel title';
+
+  @override
+  String get validChannelTitleMax => 'Use at most 100 characters.';
+
+  @override
+  String get chSettingsTitle => 'Channel settings';
+
+  @override
+  String get chSettingsSubtitle => 'Title, cover and quality of your channel.';
+
+  @override
+  String get chTitleSection => 'Title';
+
+  @override
+  String get chTitleHelp => 'Shown on your channel page and on cards. Leave it empty to use the default.';
+
+  @override
+  String get chCoverSection => 'Cover image';
+
+  @override
+  String get chCoverHelp => 'JPEG, PNG or WebP, up to 5 MB. Without one, a generated cover is used.';
+
+  @override
+  String get chCoverChoose => 'Choose image';
+
+  @override
+  String get chCoverNone => 'No file chosen';
+
+  @override
+  String get chCoverUpload => 'Upload cover';
+
+  @override
+  String get chCoverPreviewNote => 'Preview — not uploaded yet';
+
+  @override
+  String get chCoverBadType => 'Use a JPEG, PNG or WebP image.';
+
+  @override
+  String get chCoverTooBig => 'The image is larger than 5 MB.';
+
+  @override
+  String get chCoverSaved => 'Cover updated.';
+
+  @override
+  String get chQualitySection => 'Quality';
+
+  @override
+  String get chQualityHelp => 'How your stream is delivered to viewers.';
+
+  @override
+  String get chQualitySourceTitle => 'Original quality only';
+
+  @override
+  String get chQualitySourceNote => 'H.264 video + AAC audio only, no transcoding.';
+
+  @override
+  String get chQualityAbrTitle => 'Multiple qualities';
+
+  @override
+  String get chQualityAbrNote => 'Any codec; viewers on slow networks get lower qualities.';
+
+  @override
+  String get chQualityWarning =>
+      'A quality change applies to your next broadcast and changes your Server URL. You will need to update the Server URL in your encoder.';
+
+  @override
+  String chQualitySaved(String url) {
+    return 'Quality saved. Your new Server URL is $url — update it in your encoder before your next broadcast.';
+  }
+
+  @override
+  String get chQualityToDashboard => 'Go to dashboard';
+
+  @override
+  String get guideTitle => 'Setup guide';
+
+  @override
+  String get guideSubtitle => 'Connect OBS on your computer or Larix Broadcaster on your phone.';
+
+  @override
+  String get guideTabsAria => 'Encoder';
+
+  @override
+  String get guideTabObs => 'OBS (desktop)';
+
+  @override
+  String get guideTabLarix => 'Larix Broadcaster (phone)';
+
+  @override
+  String get guidePreparing =>
+      'Your channel is still being prepared. Your Server URL and stream key appear here once it is ready.';
+
+  @override
+  String get guideObs1 => 'Open OBS Studio, then Settings → Stream.';
+
+  @override
+  String get guideObs2 => 'Set Service to “Custom…”.';
+
+  @override
+  String get guideObs3 => 'Paste this into Server:';
+
+  @override
+  String get guideObs4 => 'Paste this into Stream Key:';
+
+  @override
+  String get guideObs5 => 'Open Settings → Output and apply the recommended settings below.';
+
+  @override
+  String get guideObs6 => 'Click Start Streaming. Your dashboard shows LIVE within a few seconds.';
+
+  @override
+  String get guideLarix1 => 'Install Larix Broadcaster from the App Store or Google Play.';
+
+  @override
+  String get guideLarix2 => 'Open Settings → Connections → New connection.';
+
+  @override
+  String get guideLarix3 =>
+      'Choose any name and paste this full URL into URL (Server URL, a slash, then your stream key):';
+
+  @override
+  String get guideLarix4 =>
+      'If your version has separate fields, use the Server URL and the stream key from your dashboard instead.';
+
+  @override
+  String get guideLarix5 => 'Open Settings → Video and Audio and apply the recommended settings below.';
+
+  @override
+  String get guideLarix6 => 'Go back to the camera view and tap the red record button.';
+
+  @override
+  String get guideFullUrl => 'Full URL';
+
+  @override
+  String get guideRecommended => 'Recommended encoder settings';
+
+  @override
+  String get guideSetVideoEncoder => 'Video encoder';
+
+  @override
+  String get guideValVideoEncoder => 'x264, or a hardware H.264 encoder';
+
+  @override
+  String get guideSetRate => 'Rate control';
+
+  @override
+  String get guideValRate => 'CBR';
+
+  @override
+  String get guideSetVideo => 'Video';
+
+  @override
+  String get guideValLarixVideo => 'H.264, 1280×720, 30 fps';
+
+  @override
+  String get guideSetBitrate => 'Bitrate';
+
+  @override
+  String get guideValObsBitrate => '3000–6000 Kbps';
+
+  @override
+  String get guideValLarixBitrate => '2000–4000 Kbps';
+
+  @override
+  String get guideSetKeyframe => 'Keyframe interval';
+
+  @override
+  String get guideValKeyframe => '2 seconds';
+
+  @override
+  String get guideSetAudio => 'Audio';
+
+  @override
+  String get guideValAudio => 'AAC, 128 Kbps';
+
+  @override
+  String get guideCodecTitle => 'Codec rule';
+
+  @override
+  String get guideCodecSource =>
+      'Original quality only: send H.264 video and AAC audio. Other codecs are not accepted.';
+
+  @override
+  String get guideCodecAbr => 'Multiple qualities: any codec is accepted.';
+
+  @override
+  String guideCodecCurrent(String mode) {
+    return 'Your channel uses: $mode.';
+  }
+
+  @override
+  String get guideAbrNote =>
+      'Multiple qualities may be unavailable in test environments. If your stream does not start, switch to Original quality only in Channel settings.';
 }

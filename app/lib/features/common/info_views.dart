@@ -10,15 +10,9 @@ import '../../theme/tokens.g.dart';
 import '../../ui/l10n_x.dart';
 import '../../ui/widgets.dart';
 
-/// Centered icon, title and body used by screens that arrive in T8.
-class PlaceholderView extends StatelessWidget {
-  const PlaceholderView({
-    required this.icon,
-    required this.title,
-    required this.body,
-    this.actions = const [],
-    super.key,
-  });
+/// Centered icon, title, body and optional actions (not-found, verify prompt, channel states).
+class InfoView extends StatelessWidget {
+  const InfoView({required this.icon, required this.title, required this.body, this.actions = const [], super.key});
 
   final IconData icon;
   final String title;
@@ -60,64 +54,22 @@ class PlaceholderView extends StatelessWidget {
   }
 }
 
-/// Home tab (T8 fills it).
-class HomePlaceholder extends StatelessWidget {
-  const HomePlaceholder({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return PlaceholderView(icon: Icons.live_tv_outlined, title: l.homePlaceholderTitle, body: l.homePlaceholderBody);
-  }
-}
-
-/// Creator tab (T8 fills it). Reached only by verified non-operators (router guard).
-class CreatorPlaceholder extends StatelessWidget {
-  const CreatorPlaceholder({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return PlaceholderView(
-      icon: Icons.videocam_outlined,
-      title: l.creatorPlaceholderTitle,
-      body: l.creatorPlaceholderBody,
-    );
-  }
-}
-
-/// Channel page `/@handle` (T8 fills it).
-class ChannelPlaceholder extends StatelessWidget {
-  const ChannelPlaceholder({required this.handle, super.key});
-
-  final String handle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(),
-      body: PlaceholderView(
-        icon: Icons.ondemand_video_outlined,
-        title: l.channelPlaceholderTitle(handle),
-        body: l.channelPlaceholderBody,
-      ),
-    );
-  }
-}
-
 class NotFoundScreen extends StatelessWidget {
-  const NotFoundScreen({super.key});
+  const NotFoundScreen({this.title, this.body, super.key});
+
+  /// Defaults to the generic "Page not found" texts.
+  final String? title;
+  final String? body;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
       appBar: AppBar(title: const BrandMark(size: NxType.sizeXl), automaticallyImplyLeading: false),
-      body: PlaceholderView(
+      body: InfoView(
         icon: Icons.search_off,
-        title: l.notFoundTitle,
-        body: l.notFoundBody,
+        title: title ?? l.notFoundTitle,
+        body: body ?? l.notFoundBody,
         actions: [GradientButton(label: l.commonBackHome, onPressed: () => context.go('/'))],
       ),
     );
@@ -158,7 +110,7 @@ class _UnverifiedPromptState extends ConsumerState<UnverifiedPrompt> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final Me? me = ref.watch(sessionControllerProvider).value;
-    return PlaceholderView(
+    return InfoView(
       icon: Icons.mark_email_unread_outlined,
       title: l.creatorVerifyTitle,
       body: l.creatorVerifyBody(me?.email ?? ''),

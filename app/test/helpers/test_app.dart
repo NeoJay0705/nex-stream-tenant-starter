@@ -1,16 +1,24 @@
 import 'package:api_client/api_client.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nexlive/app.dart';
+import 'package:nexlive/core/channels/channels_repository.dart';
+import 'package:nexlive/core/clock.dart';
+import 'package:nexlive/core/cover_picker.dart';
 import 'package:nexlive/core/key_value_store.dart';
 import 'package:nexlive/core/locale.dart';
 import 'package:nexlive/core/session/auth_repository.dart';
 import 'package:nexlive/core/session/session_controller.dart';
 import 'package:nexlive/l10n/app_localizations.dart';
+import 'package:nexlive/features/player/stream_player.dart';
 import 'package:nexlive/theme/app_theme.dart';
+
+import 'fakes.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 
@@ -38,17 +46,44 @@ class FakeSession extends SessionController {
 }
 
 class TestEnv {
-  TestEnv({this.me, MockAuthRepository? repo}) : repo = repo ?? MockAuthRepository(), store = MemoryKeyValueStore();
+  TestEnv({
+    this.me,
+    MockAuthRepository? repo,
+    FakeChannelsRepository? channels,
+    FakePlayerHost? player,
+    this.clock,
+    this.playerBuilder,
+  }) : repo = repo ?? MockAuthRepository(),
+       channels = channels ?? FakeChannelsRepository(),
+       player = player ?? FakePlayerHost(),
+       store = MemoryKeyValueStore();
 
   final Me? me;
   final MockAuthRepository repo;
+  final FakeChannelsRepository channels;
+  final FakePlayerHost player;
+  final DateTime Function()? clock;
+
+  /// Replaces the fake player (screenshots draw something that looks like video).
+  final StreamPlayerBuilder? playerBuilder;
+  final FakeCoverPicker picker = FakeCoverPicker();
   final MemoryKeyValueStore store;
 
   List<Override> get overrides => [
     keyValueStoreProvider.overrideWithValue(store),
     authRepositoryProvider.overrideWithValue(repo),
+    channelsRepositoryProvider.overrideWithValue(channels),
+    streamPlayerBuilderProvider.overrideWithValue(playerBuilder ?? player.build),
+    coverPickerProvider.overrideWithValue(picker),
+    if (clock != null) clockProvider.overrideWithValue(clock!),
     sessionControllerProvider.overrideWith(() => FakeSession(me)),
   ];
+}
+
+/// The live badge pulses forever; tests ask for reduced motion so that `pumpAndSettle` can finish.
+void reduceMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 }
 
 /// The whole app with a fake session.
@@ -58,6 +93,7 @@ Future<void> pumpApp(
   Locale? initialLocale,
   Size size = const Size(800, 1600),
 }) async {
+  reduceMotion(tester);
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -71,9 +107,19 @@ Future<void> pumpApp(
   await tester.pumpAndSettle();
 }
 
-/// A single screen inside the themed, localized app shell (English).
-Future<void> pumpScreen(WidgetTester tester, Widget screen, TestEnv env) async {
-  tester.view.physicalSize = const Size(800, 1600);
+/// A single screen inside the themed, localized app shell (English by default). [scaffold] wraps screens that
+/// are only a body; [settle] false pumps a few frames instead of waiting (screens with a spinner never settle).
+Future<void> pumpScreen(
+  WidgetTester tester,
+  Widget screen,
+  TestEnv env, {
+  bool scaffold = false,
+  bool settle = true,
+  Locale locale = const Locale('en'),
+  Size size = const Size(800, 1600),
+}) async {
+  reduceMotion(tester);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -82,12 +128,26 @@ Future<void> pumpScreen(WidgetTester tester, Widget screen, TestEnv env) async {
       overrides: env.overrides,
       child: MaterialApp(
         theme: buildAppTheme(),
-        locale: const Locale('en'),
+        locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: screen,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: scaffold ? Scaffold(body: screen) : screen,
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await settleFrames(tester, settle: settle);
+}
+
+Future<void> settleFrames(WidgetTester tester, {bool settle = true}) async {
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }

@@ -10,7 +10,12 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/reset_password_screen.dart';
 import '../features/auth/signup_screen.dart';
 import '../features/auth/verify_email_screen.dart';
-import '../features/placeholders/placeholders.dart';
+import '../features/channel/channel_screen.dart';
+import '../features/common/info_views.dart';
+import '../features/creator/channel_settings_screen.dart';
+import '../features/creator/dashboard_screen.dart';
+import '../features/creator/guide_screen.dart';
+import '../features/home/home_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 
@@ -47,14 +52,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => AppShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: '/', builder: (context, state) => const HomePlaceholder())],
+            routes: [GoRoute(path: '/', builder: (context, state) => const HomeScreen())],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/creator',
-                builder: (context, state) => const CreatorPlaceholder(),
-                routes: [GoRoute(path: 'verify', builder: (context, state) => const UnverifiedPrompt())],
+                builder: (context, state) => const DashboardScreen(),
+                routes: [
+                  GoRoute(path: 'verify', builder: (context, state) => const UnverifiedPrompt()),
+                  GoRoute(path: 'settings', builder: (context, state) => const ChannelSettingsScreen()),
+                  GoRoute(path: 'guide', builder: (context, state) => const GuideScreen()),
+                ],
               ),
             ],
           ),
@@ -86,7 +95,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final segment = state.pathParameters['atHandle'] ?? '';
           if (!segment.startsWith('@') || segment.length < 2) return const NotFoundScreen();
-          return ChannelPlaceholder(handle: segment.substring(1));
+          return ChannelScreen(handle: segment.substring(1));
         },
       ),
     ],
