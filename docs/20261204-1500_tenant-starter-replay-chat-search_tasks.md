@@ -29,4 +29,4 @@ Implementation agent: `system-execution-agent` (single mode, one task at a time)
 | User check 1 | Approved by the user (2026-12-04) after two changes: one seek control on rewind channels (`a8987b4`) and YouTube-style auto-hiding overlay controls (`ce53eb9`) |
 | T5 | Done (`64210f3`): Flutter 181 host tests (incl. mock integration), analyze, format, debug APK; main agent re-ran all |
 | T6 | Done (`5b28c53`): Flutter 264 host tests, analyze, format, debug APK; T6b row and `app/README.md` list the device-unverified items; main agent re-ran all |
-| User check 2 | Waiting for the user (screenshots in a temp dir) |
+| User check 2 | Approved by the user (2026-12-04) on host-rendered Flutter screenshots, as is (Flutter live controls unchanged) |
