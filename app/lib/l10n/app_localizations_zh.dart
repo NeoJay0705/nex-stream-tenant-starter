@@ -840,6 +840,128 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get guideAbrNote =>
       'Multiple qualities may be unavailable in test environments. If your stream does not start, switch to Original quality only in Channel settings.';
+
+  @override
+  String get commonLoadMore => 'Load more';
+
+  @override
+  String get searchLabel => 'Search channels';
+
+  @override
+  String get searchPlaceholder => 'Search channels';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String searchResultsFor(String q) {
+    return 'Results for “$q”';
+  }
+
+  @override
+  String searchCount(String count) {
+    return '$count channels';
+  }
+
+  @override
+  String get searchHintTitle => 'Search for a channel';
+
+  @override
+  String searchHint(String min) {
+    return 'Type at least $min characters and press Enter to search by name, handle or title.';
+  }
+
+  @override
+  String get searchEmptyTitle => 'No channels found';
+
+  @override
+  String searchEmptyBody(String q) {
+    return 'Nothing matches “$q”. Try another name or a shorter word.';
+  }
+
+  @override
+  String get searchErrorTitle => 'Couldn\'t search';
+
+  @override
+  String get replaysTitle => 'Replays';
+
+  @override
+  String get replaysEmpty => 'No replays yet. Past broadcasts show up here.';
+
+  @override
+  String replayDurationAria(String duration) {
+    return 'Duration $duration';
+  }
+
+  @override
+  String get replayPlayerLabel => 'Replay player';
+
+  @override
+  String get replayNotFoundTitle => 'Replay not found';
+
+  @override
+  String get replayNotFoundBody => 'This replay doesn\'t exist, was deleted or isn\'t available right now.';
+
+  @override
+  String get replayErrorTitle => 'Couldn\'t load this replay';
+
+  @override
+  String get replayWatch => 'Watch replay';
+
+  @override
+  String get replayStateProcessing => 'Processing';
+
+  @override
+  String get replayStateReady => 'Ready';
+
+  @override
+  String get replayStateFailed => 'Failed';
+
+  @override
+  String get creatorNavReplays => 'Replays';
+
+  @override
+  String get creatorReplaysTitle => 'Replays';
+
+  @override
+  String get creatorReplaysSubtitle => 'Recordings of your past broadcasts.';
+
+  @override
+  String get creatorReplaysEmpty => 'No replays yet. A broadcast is saved here when it ends, if Save replays is on.';
+
+  @override
+  String get creatorReplaysErrorTitle => 'Couldn\'t load your replays';
+
+  @override
+  String get creatorReplayDelete => 'Delete';
+
+  @override
+  String get creatorReplayDeleteTitle => 'Delete this replay?';
+
+  @override
+  String get creatorReplayDeleteBody =>
+      'The recording and its chat replay are removed for good. This can\'t be undone.';
+
+  @override
+  String get creatorReplayDeleteConfirm => 'Delete replay';
+
+  @override
+  String get creatorRecentWatch => 'Watch replay';
+
+  @override
+  String get chReplaysSection => 'Replays';
+
+  @override
+  String get chReplaysHelp => 'Keep a recording of each broadcast so viewers can watch it afterwards.';
+
+  @override
+  String get chSaveReplaysLabel => 'Save replays';
+
+  @override
+  String get chSaveReplaysNote => 'Applies to the next broadcast.';
+
+  @override
+  String get replayPause => 'Pause';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -1662,4 +1784,125 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get guideAbrNote => '測試環境中可能無法使用多種畫質。如果直播無法開始，請到頻道設定改回「僅原始畫質」。';
+
+  @override
+  String get commonLoadMore => '載入更多';
+
+  @override
+  String get searchLabel => '搜尋頻道';
+
+  @override
+  String get searchPlaceholder => '搜尋頻道';
+
+  @override
+  String get searchTitle => '搜尋';
+
+  @override
+  String searchResultsFor(String q) {
+    return '「$q」的搜尋結果';
+  }
+
+  @override
+  String searchCount(String count) {
+    return '$count 個頻道';
+  }
+
+  @override
+  String get searchHintTitle => '搜尋頻道';
+
+  @override
+  String searchHint(String min) {
+    return '請輸入至少 $min 個字元，按 Enter 以名稱、帳號或標題搜尋。';
+  }
+
+  @override
+  String get searchEmptyTitle => '找不到頻道';
+
+  @override
+  String searchEmptyBody(String q) {
+    return '沒有符合「$q」的頻道。請試試其他名稱或較短的關鍵字。';
+  }
+
+  @override
+  String get searchErrorTitle => '無法搜尋';
+
+  @override
+  String get replaysTitle => '重播';
+
+  @override
+  String get replaysEmpty => '還沒有重播。過去的直播會顯示在這裡。';
+
+  @override
+  String replayDurationAria(String duration) {
+    return '長度 $duration';
+  }
+
+  @override
+  String get replayPlayerLabel => '重播播放器';
+
+  @override
+  String get replayNotFoundTitle => '找不到重播';
+
+  @override
+  String get replayNotFoundBody => '這個重播不存在、已被刪除，或目前無法觀看。';
+
+  @override
+  String get replayErrorTitle => '無法載入這個重播';
+
+  @override
+  String get replayWatch => '觀看重播';
+
+  @override
+  String get replayStateProcessing => '處理中';
+
+  @override
+  String get replayStateReady => '已就緒';
+
+  @override
+  String get replayStateFailed => '失敗';
+
+  @override
+  String get creatorNavReplays => '重播';
+
+  @override
+  String get creatorReplaysTitle => '重播';
+
+  @override
+  String get creatorReplaysSubtitle => '你過去直播的錄影。';
+
+  @override
+  String get creatorReplaysEmpty => '還沒有重播。開啟「儲存重播」時，直播結束後會儲存在這裡。';
+
+  @override
+  String get creatorReplaysErrorTitle => '無法載入你的重播';
+
+  @override
+  String get creatorReplayDelete => '刪除';
+
+  @override
+  String get creatorReplayDeleteTitle => '要刪除這個重播嗎？';
+
+  @override
+  String get creatorReplayDeleteBody => '錄影與其聊天重播會被永久移除，無法復原。';
+
+  @override
+  String get creatorReplayDeleteConfirm => '刪除重播';
+
+  @override
+  String get creatorRecentWatch => '觀看重播';
+
+  @override
+  String get chReplaysSection => '重播';
+
+  @override
+  String get chReplaysHelp => '保留每場直播的錄影，讓觀眾之後可以觀看。';
+
+  @override
+  String get chSaveReplaysLabel => '儲存重播';
+
+  @override
+  String get chSaveReplaysNote => '套用於下一場直播。';
+
+  @override
+  String get replayPause => '暫停';
 }

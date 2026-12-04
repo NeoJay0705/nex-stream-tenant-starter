@@ -36,14 +36,34 @@ class StreamPlayerSpec {
 
 typedef StreamPlayerBuilder = Widget Function(BuildContext context, StreamPlayerSpec spec);
 
-/// The player used by the home preview and the channel page. Widget tests and screenshots override it
-/// with a placeholder (`video_player` has no host implementation).
-final streamPlayerBuilderProvider = Provider<StreamPlayerBuilder>(
+typedef VideoControllerFactory = VideoPlayerController Function(Uri url, VideoPlayerOptions options);
+
+/// Creates every `video_player` controller of the app (live, home preview and replay players). Widget tests override
+/// it with a fake controller: `video_player` has no host implementation, and E9 needs to count the controllers.
+final videoControllerFactoryProvider = Provider<VideoControllerFactory>(
   (ref) =>
-      (context, spec) => HlsPlayerView(key: ValueKey(spec.url), spec: spec),
+      (url, options) => VideoPlayerController.networkUrl(url, formatHint: VideoFormat.hls, videoPlayerOptions: options),
 );
 
-/// HLS player on `video_player`: autoplay, optional controls, error with retry.
+/// Draws the picture of a controller in the replay player (`VideoPlayer`); screenshots draw a placeholder instead.
+final videoSurfaceBuilderProvider = Provider<Widget Function(VideoPlayerController controller)>(
+  (ref) =>
+      (controller) => VideoPlayer(controller),
+);
+
+/// The player used by the home preview and the channel page. Widget tests and screenshots override it
+/// with a placeholder (`video_player` has no host implementation).
+final streamPlayerBuilderProvider = Provider<StreamPlayerBuilder>((ref) {
+  final factory = ref.watch(videoControllerFactoryProvider);
+  return (context, spec) => HlsPlayerView(key: ValueKey(spec.url), spec: spec, controllerFactory: factory);
+});
+
+/// HLS player of live streams on `video_player`: autoplay, optional controls, error with retry.
+///
+/// E9 (R1): there is no live-edge API on iOS, so a controller that was paused (play / pause button, or the app went
+/// to the background) is stale. Pressing play on it disposes it and creates a new one, which starts at the live edge.
+/// Returning from the background does not start playback by itself (the viewer presses play), except for the muted
+/// preview (`pauseWhenHidden`), which is recreated and plays again.
 class HlsPlayerView extends StatefulWidget {
   const HlsPlayerView({required this.spec, this.onController, this.controllerFactory, super.key});
 
@@ -63,6 +83,9 @@ class _HlsPlayerViewState extends State<HlsPlayerView> with WidgetsBindingObserv
   VideoPlayerController? _controller;
   bool _playing = false;
   bool _failed = false;
+
+  /// Paused by the viewer or by the background: playing on would resume behind the live edge (E9).
+  bool _stale = false;
 
   /// On screen: in the active tab and not covered by another route (`TickerMode` is off for both).
   bool _visible = true;
@@ -101,7 +124,8 @@ class _HlsPlayerViewState extends State<HlsPlayerView> with WidgetsBindingObserv
     _start();
   }
 
-  Future<void> _start() async {
+  Future<void> _start({bool autoplay = true}) async {
+    _stale = false;
     final spec = widget.spec;
     final options = VideoPlayerOptions(mixWithOthers: spec.muted);
     final uri = Uri.parse(spec.url);
@@ -116,7 +140,7 @@ class _HlsPlayerViewState extends State<HlsPlayerView> with WidgetsBindingObserv
       await controller.initialize();
       if (!mounted || _controller != controller) return;
       await controller.setVolume(spec.muted ? 0 : 1);
-      if (!_hiddenByRule) await controller.play();
+      if (autoplay && !_hiddenByRule) await controller.play();
     } on Object {
       if (mounted && _controller == controller) setState(() => _failed = true);
     }
@@ -138,16 +162,38 @@ class _HlsPlayerViewState extends State<HlsPlayerView> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Backgrounded: stop playing so heartbeats stop (D9). The viewer taps play again; the muted preview resumes itself.
+    // Backgrounded: stop playing so heartbeats stop (D9) and mark the controller stale (E9). The viewer taps play
+    // again (a new controller, at the live edge); the muted preview is recreated and plays by itself.
+    final was = _foreground;
     _foreground = state == AppLifecycleState.resumed;
     if (!_foreground) {
+      _stale = true;
       unawaited(_controller?.pause());
-    } else if (widget.spec.pauseWhenHidden) {
-      _syncVisibility();
+    } else if (!was && widget.spec.pauseWhenHidden) {
+      if (_stale && _controller != null) {
+        unawaited(_restart());
+      } else {
+        _syncVisibility();
+      }
     }
   }
 
-  Future<void> _retry() async {
+  /// Play / pause button. Pausing makes the controller stale; playing a stale one recreates it (E9).
+  void _togglePlay() {
+    final c = _controller;
+    if (c == null) return;
+    if (c.value.isPlaying) {
+      _stale = true;
+      unawaited(c.pause());
+    } else if (_stale) {
+      unawaited(_restart());
+    } else {
+      unawaited(c.play());
+    }
+  }
+
+  /// Disposes the controller and starts a new one (retry after an error; live edge after a pause, E9).
+  Future<void> _restart({bool autoplay = true}) async {
     final old = _controller;
     old?.removeListener(_onValue);
     _controller = null;
@@ -156,7 +202,7 @@ class _HlsPlayerViewState extends State<HlsPlayerView> with WidgetsBindingObserv
       _playing = false;
       widget.spec.onPlayingChanged(false);
     }
-    if (mounted) await _start();
+    if (mounted) await _start(autoplay: autoplay);
   }
 
   @override
@@ -194,7 +240,11 @@ class _HlsPlayerViewState extends State<HlsPlayerView> with WidgetsBindingObserv
           if (!ready && !_failed) const Center(child: CircularProgressIndicator(strokeWidth: 2)),
           if (_failed)
             Center(
-              child: TextButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh), label: Text(l.commonRetry)),
+              child: TextButton.icon(
+                onPressed: () => _restart(),
+                icon: const Icon(Icons.refresh),
+                label: Text(l.commonRetry),
+              ),
             ),
           if (ready && c.value.isBuffering && _playing) const Center(child: CircularProgressIndicator(strokeWidth: 2)),
           if (ready && widget.spec.controls)
@@ -217,7 +267,7 @@ class _HlsPlayerViewState extends State<HlsPlayerView> with WidgetsBindingObserv
                       tooltip: c.value.isPlaying ? null : l.channelPlay,
                       color: Colors.white,
                       icon: Icon(c.value.isPlaying ? Icons.pause : Icons.play_arrow),
-                      onPressed: () => c.value.isPlaying ? c.pause() : c.play(),
+                      onPressed: _togglePlay,
                     ),
                     const Spacer(),
                     IconButton(

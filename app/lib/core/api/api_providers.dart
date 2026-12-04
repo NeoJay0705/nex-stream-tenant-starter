@@ -63,3 +63,4 @@ final authApiProvider = Provider<AuthApi>((ref) => AuthApi(ref.watch(dioProvider
 final meApiProvider = Provider<MeApi>((ref) => MeApi(ref.watch(dioProvider)));
 final channelsApiProvider = Provider<ChannelsApi>((ref) => ChannelsApi(ref.watch(dioProvider)));
 final creatorApiProvider = Provider<CreatorApi>((ref) => CreatorApi(ref.watch(dioProvider)));
+final replaysApiProvider = Provider<ReplaysApi>((ref) => ReplaysApi(ref.watch(dioProvider)));

@@ -1657,6 +1657,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Multiple qualities may be unavailable in test environments. If your stream does not start, switch to Original quality only in Channel settings.'**
   String get guideAbrNote;
+
+  /// No description provided for @commonLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get commonLoadMore;
+
+  /// No description provided for @searchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search channels'**
+  String get searchLabel;
+
+  /// No description provided for @searchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search channels'**
+  String get searchPlaceholder;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTitle;
+
+  /// No description provided for @searchResultsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Results for “{q}”'**
+  String searchResultsFor(String q);
+
+  /// No description provided for @searchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels'**
+  String searchCount(String count);
+
+  /// No description provided for @searchHintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a channel'**
+  String get searchHintTitle;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least {min} characters and press Enter to search by name, handle or title.'**
+  String searchHint(String min);
+
+  /// No description provided for @searchEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels found'**
+  String get searchEmptyTitle;
+
+  /// No description provided for @searchEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches “{q}”. Try another name or a shorter word.'**
+  String searchEmptyBody(String q);
+
+  /// No description provided for @searchErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t search'**
+  String get searchErrorTitle;
+
+  /// No description provided for @replaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replays'**
+  String get replaysTitle;
+
+  /// No description provided for @replaysEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No replays yet. Past broadcasts show up here.'**
+  String get replaysEmpty;
+
+  /// No description provided for @replayDurationAria.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {duration}'**
+  String replayDurationAria(String duration);
+
+  /// No description provided for @replayPlayerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay player'**
+  String get replayPlayerLabel;
+
+  /// No description provided for @replayNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay not found'**
+  String get replayNotFoundTitle;
+
+  /// No description provided for @replayNotFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This replay doesn\'t exist, was deleted or isn\'t available right now.'**
+  String get replayNotFoundBody;
+
+  /// No description provided for @replayErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this replay'**
+  String get replayErrorTitle;
+
+  /// No description provided for @replayWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch replay'**
+  String get replayWatch;
+
+  /// No description provided for @replayStateProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get replayStateProcessing;
+
+  /// No description provided for @replayStateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get replayStateReady;
+
+  /// No description provided for @replayStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get replayStateFailed;
+
+  /// No description provided for @creatorNavReplays.
+  ///
+  /// In en, this message translates to:
+  /// **'Replays'**
+  String get creatorNavReplays;
+
+  /// No description provided for @creatorReplaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replays'**
+  String get creatorReplaysTitle;
+
+  /// No description provided for @creatorReplaysSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings of your past broadcasts.'**
+  String get creatorReplaysSubtitle;
+
+  /// No description provided for @creatorReplaysEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No replays yet. A broadcast is saved here when it ends, if Save replays is on.'**
+  String get creatorReplaysEmpty;
+
+  /// No description provided for @creatorReplaysErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your replays'**
+  String get creatorReplaysErrorTitle;
+
+  /// No description provided for @creatorReplayDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get creatorReplayDelete;
+
+  /// No description provided for @creatorReplayDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this replay?'**
+  String get creatorReplayDeleteTitle;
+
+  /// No description provided for @creatorReplayDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording and its chat replay are removed for good. This can\'t be undone.'**
+  String get creatorReplayDeleteBody;
+
+  /// No description provided for @creatorReplayDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete replay'**
+  String get creatorReplayDeleteConfirm;
+
+  /// No description provided for @creatorRecentWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch replay'**
+  String get creatorRecentWatch;
+
+  /// No description provided for @chReplaysSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Replays'**
+  String get chReplaysSection;
+
+  /// No description provided for @chReplaysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a recording of each broadcast so viewers can watch it afterwards.'**
+  String get chReplaysHelp;
+
+  /// No description provided for @chSaveReplaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save replays'**
+  String get chSaveReplaysLabel;
+
+  /// No description provided for @chSaveReplaysNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to the next broadcast.'**
+  String get chSaveReplaysNote;
+
+  /// No description provided for @replayPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get replayPause;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

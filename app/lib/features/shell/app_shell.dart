@@ -69,6 +69,14 @@ class AppShell extends ConsumerWidget {
       appBar: AppBar(
         title: const BrandMark(size: NxType.sizeXl),
         actions: [
+          // Q16: search from Home.
+          if (navigationShell.currentIndex == 0)
+            IconButton(
+              key: const ValueKey('search-button'),
+              tooltip: l.searchLabel,
+              icon: const Icon(Icons.search),
+              onPressed: () => context.push('/search'),
+            ),
           const LanguageMenu(),
           if (!loggedIn) ...[
             TextButton(onPressed: () => context.push('/login'), child: Text(l.navLogin)),

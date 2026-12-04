@@ -17,6 +17,7 @@ import '../../ui/l10n_x.dart';
 import '../../ui/panels.dart';
 import '../../ui/visible_poller.dart';
 import '../../ui/widgets.dart';
+import '../replays/replay_widgets.dart';
 import 'creator_parts.dart';
 
 /// Creator dashboard: status, Server URL and stream key, end broadcast, recent broadcasts. Polls every 5 s (D8).
@@ -105,7 +106,7 @@ class DashboardBody extends StatelessWidget {
           ],
         ),
         const Gap(NxSpace.s4),
-        RecentBroadcasts(items: channel.recentBroadcasts),
+        RecentBroadcasts(items: channel.recentBroadcasts, handle: handle),
       ],
     );
   }
@@ -382,10 +383,22 @@ class ServerUrlChanged extends StatelessWidget {
   }
 }
 
+/// Q3: where a recent-broadcast row leads. `ready` → the replay page (needs the own [handle]); `processing` /
+/// `failed` → creator Replays; no replay → null (no link).
+String? broadcastReplayTarget(Broadcast b, String? handle) {
+  final replay = b.replay;
+  if (replay == null) return null;
+  if (replay.state == ReplayState.ready) return handle == null ? null : replayPath(handle, replay.id);
+  return '/creator/replays';
+}
+
 class RecentBroadcasts extends ConsumerWidget {
-  const RecentBroadcasts({required this.items, super.key});
+  const RecentBroadcasts({required this.items, this.handle, super.key});
 
   final List<Broadcast> items;
+
+  /// The signed-in streamer's handle (replay page links).
+  final String? handle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -413,21 +426,67 @@ class RecentBroadcasts extends ConsumerWidget {
           else
             for (final (i, b) in items.take(10).indexed) ...[
               if (i > 0) const Divider(height: 1),
-              Padding(
+              _BroadcastRow(
                 key: ValueKey('recent-broadcast-$i'),
-                padding: const EdgeInsets.symmetric(vertical: NxSpace.s3),
-                child: Row(
+                broadcast: b,
+                date: dateFormat.format(b.startedAt.toLocal()),
+                duration: formatDuration((b.endedAt ?? now).difference(b.startedAt)),
+                stateLabel: label(b.state),
+                target: broadcastReplayTarget(b, handle),
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BroadcastRow extends StatelessWidget {
+  const _BroadcastRow({
+    required this.broadcast,
+    required this.date,
+    required this.duration,
+    required this.stateLabel,
+    required this.target,
+    super.key,
+  });
+
+  final Broadcast broadcast;
+  final String date;
+  final String duration;
+  final String stateLabel;
+  final String? target;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final b = broadcast;
+    final replay = b.replay;
+    final to = target;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: NxSpace.s3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(date, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: NxSpace.s2,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(child: Text(dateFormat.format(b.startedAt.toLocal()), style: theme.textTheme.titleSmall)),
                     Text(
-                      formatDuration((b.endedAt ?? now).difference(b.startedAt)),
+                      duration,
                       style: const TextStyle(
                         fontFamily: 'monospace',
                         fontSize: NxType.sizeSm,
                         color: NxColors.textMuted,
                       ),
                     ),
-                    const SizedBox(width: NxSpace.s3),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                       decoration: BoxDecoration(
@@ -439,19 +498,32 @@ class RecentBroadcasts extends ConsumerWidget {
                         ),
                       ),
                       child: Text(
-                        label(b.state),
+                        stateLabel,
                         style: theme.textTheme.labelSmall!.copyWith(
                           letterSpacing: 0,
                           color: b.state == BroadcastState.ended ? NxColors.textMuted : NxColors.warning,
                         ),
                       ),
                     ),
+                    if (replay != null)
+                      ReplayStateBadge(
+                        state: replay.state,
+                        label: replay.state == ReplayState.ready ? l.creatorRecentWatch : null,
+                      ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          if (to != null) const Icon(Icons.chevron_right, size: 20, color: NxColors.textFaint),
         ],
       ),
+    );
+    if (to == null) return row;
+    return InkWell(
+      key: const ValueKey('recent-broadcast-link'),
+      onTap: () => replay!.state == ReplayState.ready ? context.push(to) : context.go(to),
+      child: row,
     );
   }
 }

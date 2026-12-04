@@ -19,6 +19,7 @@ import '../../ui/visible_poller.dart';
 import '../../ui/widgets.dart';
 import '../common/info_views.dart';
 import '../player/stream_player.dart';
+import 'replays_section.dart';
 
 /// Heartbeat period while the player is playing (D9).
 const Duration kHeartbeatInterval = Duration(seconds: 15);
@@ -254,6 +255,8 @@ class _ChannelViewState extends ConsumerState<ChannelView> {
             if (playable) ViewerCount(count: c.viewerCount, color: NxColors.text, size: NxType.sizeBase),
           ],
         ),
+        const Gap(NxSpace.s6),
+        ReplaysSection(channel: c),
       ],
     );
   }

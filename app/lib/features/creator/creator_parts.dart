@@ -14,9 +14,9 @@ import '../../ui/l10n_x.dart';
 import '../../ui/panels.dart';
 import '../../ui/widgets.dart';
 
-enum CreatorPage { dashboard, settings, guide }
+enum CreatorPage { dashboard, replays, settings, guide }
 
-/// Heading, the three-page navigation (dashboard, channel settings, setup guide) and the page body.
+/// Heading, the page navigation (dashboard, replays, channel settings, setup guide) and the page body.
 class CreatorShell extends StatelessWidget {
   const CreatorShell({
     required this.page,
@@ -61,6 +61,7 @@ class CreatorShell extends StatelessWidget {
                 runSpacing: NxSpace.s2,
                 children: [
                   tab(CreatorPage.dashboard, l.creatorNavDashboard, '/creator'),
+                  tab(CreatorPage.replays, l.creatorNavReplays, '/creator/replays'),
                   tab(CreatorPage.settings, l.creatorNavSettings, '/creator/settings'),
                   tab(CreatorPage.guide, l.creatorNavGuide, '/creator/guide'),
                 ],

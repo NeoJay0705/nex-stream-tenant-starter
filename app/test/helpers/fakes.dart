@@ -6,6 +6,7 @@ import 'package:nexlive/core/api_error.dart';
 import 'package:nexlive/core/channels/channels_repository.dart';
 import 'package:nexlive/core/cover_picker.dart';
 import 'package:nexlive/features/player/stream_player.dart';
+import 'package:video_player/video_player.dart';
 
 PublicChannel publicChannel({
   String handle = 'aurora',
@@ -26,6 +27,28 @@ PublicChannel publicChannel({
   playbackUrl: status == PublicChannelStatus.live || status == PublicChannelStatus.reconnecting ? playbackUrl : null,
 );
 
+Replay replayOf({
+  String id = 'r1',
+  String handle = 'aurora',
+  String displayName = 'Aurora',
+  String? title = 'Night drive',
+  DateTime? startedAt,
+  int durationSecs = 1800,
+  ReplayState state = ReplayState.ready,
+  String? playbackUrl,
+  String? chatReplayUrl,
+}) => Replay(
+  id: id,
+  handle: handle,
+  displayName: displayName,
+  title: title,
+  startedAt: startedAt ?? DateTime.utc(2026, 12, 3, 19),
+  durationSecs: durationSecs,
+  state: state,
+  playbackUrl: state == ReplayState.ready ? (playbackUrl ?? '/media/hls/replays/$id.m3u8') : null,
+  chatReplayUrl: chatReplayUrl,
+);
+
 CreatorChannel creatorChannel({
   CreatorChannelStatus status = CreatorChannelStatus.offline,
   String? title,
@@ -35,12 +58,13 @@ CreatorChannel creatorChannel({
   bool urlChanged = false,
   DateTime? startedAt,
   List<Broadcast> recent = const [],
+  bool saveReplays = true,
 }) => CreatorChannel(
   status: status,
   title: title,
   coverUrl: coverUrl,
   qualityMode: quality,
-  saveReplays: true,
+  saveReplays: saveReplays,
   serverUrl: status == CreatorChannelStatus.preparing ? null : serverUrl,
   serverUrlChanged: urlChanged,
   currentBroadcastStartedAt: startedAt,
@@ -67,6 +91,72 @@ class FakeChannelsRepository extends Fake implements ChannelsRepository {
   int endCalls = 0;
   int resetCalls = 0;
   int keyCalls = 0;
+
+  // Search.
+  List<PublicChannel> searchResults = [];
+  Object? searchError;
+  final List<String> searches = [];
+
+  // Replays: the public list per handle (ready only), by id, and the creator's own list (all states).
+  final Map<String, List<Replay>> replaysByHandle = {};
+  List<Replay> myReplayList = [];
+  int replayPageSize = 20;
+  Object? replaysError;
+  Object? deleteError;
+  final List<String?> replayCursors = [];
+  final List<String> deletedReplays = [];
+  final List<bool> saveReplaysUpdates = [];
+  int myReplayCalls = 0;
+
+  (List<Replay>, String?) _page(List<Replay> all, String? cursor) {
+    final start = cursor == null ? 0 : int.parse(cursor);
+    final end = (start + replayPageSize).clamp(0, all.length);
+    return (all.sublist(start, end), end < all.length ? '$end' : null);
+  }
+
+  @override
+  Future<List<PublicChannel>> search(String q) async {
+    searches.add(q);
+    if (searchError != null) throw searchError!;
+    return List.of(searchResults);
+  }
+
+  @override
+  Future<ReplayList> channelReplays(String handle, {String? cursor}) async {
+    replayCursors.add(cursor);
+    if (replaysError != null) throw replaysError!;
+    final (items, next) = _page(replaysByHandle[handle] ?? const [], cursor);
+    return ReplayList(data: items, nextCursor: next);
+  }
+
+  @override
+  Future<Replay> replay(String id) async {
+    if (replaysError != null) throw replaysError!;
+    for (final list in replaysByHandle.values) {
+      for (final r in list) {
+        if (r.id == id) return r;
+      }
+    }
+    throw const ApiException(status: 404, code: 'not_found');
+  }
+
+  @override
+  Future<ReplayList> myReplays({String? cursor}) async {
+    myReplayCalls++;
+    if (replaysError != null) throw replaysError!;
+    final (items, next) = _page(myReplayList, cursor);
+    return ReplayList(data: items, nextCursor: next);
+  }
+
+  @override
+  Future<void> deleteMyReplay(String id) async {
+    if (deleteError != null) throw deleteError!;
+    deletedReplays.add(id);
+    myReplayList = [
+      for (final r in myReplayList)
+        if (r.id != id) r,
+    ];
+  }
 
   @override
   Future<List<PublicChannel>> liveChannels() async {
@@ -107,7 +197,12 @@ class FakeChannelsRepository extends Fake implements ChannelsRepository {
   }
 
   @override
-  Future<CreatorChannel> updateChannel({String? title, QualityMode? qualityMode}) async {
+  Future<CreatorChannel> updateChannel({String? title, QualityMode? qualityMode, bool? saveReplays}) async {
+    if (saveReplays != null) {
+      saveReplaysUpdates.add(saveReplays);
+      my = my.copyWith(saveReplays: saveReplays);
+      return my;
+    }
     updates.add((title: title, quality: qualityMode));
     my = my.copyWith(
       title: title ?? my.title,
@@ -210,5 +305,63 @@ class ClipboardRecorder {
       return null;
     });
     addTearDown(() => binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  }
+}
+
+/// A `video_player` controller without a platform: records calls, position and duration are set by the test.
+class FakeVideoController extends VideoPlayerController {
+  FakeVideoController(super.url, {this.length = const Duration(minutes: 30)}) : super.networkUrl();
+
+  final Duration length;
+  int plays = 0;
+  int pauses = 0;
+  final List<Duration> seeks = [];
+  bool disposed = false;
+
+  @override
+  Future<void> initialize() async {
+    value = value.copyWith(isInitialized: true, size: const Size(16, 9), duration: length);
+  }
+
+  @override
+  Future<void> play() async {
+    plays++;
+    value = value.copyWith(isPlaying: true);
+  }
+
+  @override
+  Future<void> pause() async {
+    pauses++;
+    value = value.copyWith(isPlaying: false);
+  }
+
+  @override
+  Future<void> seekTo(Duration position) async {
+    seeks.add(position);
+    value = value.copyWith(position: position);
+  }
+
+  @override
+  Future<void> setVolume(double volume) async => value = value.copyWith(volume: volume);
+
+  /// The playback position moves (a real player reports it while playing).
+  void moveTo(Duration position) => value = value.copyWith(position: position);
+
+  @override
+  // ignore: must_call_super
+  Future<void> dispose() async => disposed = true; // the base class talks to the (missing) platform
+}
+
+/// Hands out [FakeVideoController]s through the controller factory (E9: tests count and inspect them).
+class FakeVideoControllers {
+  final List<FakeVideoController> made = [];
+  Duration length = const Duration(minutes: 30);
+
+  FakeVideoController get last => made.last;
+
+  VideoPlayerController create(Uri url, VideoPlayerOptions options) {
+    final c = FakeVideoController(url, length: length);
+    made.add(c);
+    return c;
   }
 }

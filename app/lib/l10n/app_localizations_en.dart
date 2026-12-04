@@ -840,4 +840,126 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guideAbrNote =>
       'Multiple qualities may be unavailable in test environments. If your stream does not start, switch to Original quality only in Channel settings.';
+
+  @override
+  String get commonLoadMore => 'Load more';
+
+  @override
+  String get searchLabel => 'Search channels';
+
+  @override
+  String get searchPlaceholder => 'Search channels';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String searchResultsFor(String q) {
+    return 'Results for “$q”';
+  }
+
+  @override
+  String searchCount(String count) {
+    return '$count channels';
+  }
+
+  @override
+  String get searchHintTitle => 'Search for a channel';
+
+  @override
+  String searchHint(String min) {
+    return 'Type at least $min characters and press Enter to search by name, handle or title.';
+  }
+
+  @override
+  String get searchEmptyTitle => 'No channels found';
+
+  @override
+  String searchEmptyBody(String q) {
+    return 'Nothing matches “$q”. Try another name or a shorter word.';
+  }
+
+  @override
+  String get searchErrorTitle => 'Couldn\'t search';
+
+  @override
+  String get replaysTitle => 'Replays';
+
+  @override
+  String get replaysEmpty => 'No replays yet. Past broadcasts show up here.';
+
+  @override
+  String replayDurationAria(String duration) {
+    return 'Duration $duration';
+  }
+
+  @override
+  String get replayPlayerLabel => 'Replay player';
+
+  @override
+  String get replayNotFoundTitle => 'Replay not found';
+
+  @override
+  String get replayNotFoundBody => 'This replay doesn\'t exist, was deleted or isn\'t available right now.';
+
+  @override
+  String get replayErrorTitle => 'Couldn\'t load this replay';
+
+  @override
+  String get replayWatch => 'Watch replay';
+
+  @override
+  String get replayStateProcessing => 'Processing';
+
+  @override
+  String get replayStateReady => 'Ready';
+
+  @override
+  String get replayStateFailed => 'Failed';
+
+  @override
+  String get creatorNavReplays => 'Replays';
+
+  @override
+  String get creatorReplaysTitle => 'Replays';
+
+  @override
+  String get creatorReplaysSubtitle => 'Recordings of your past broadcasts.';
+
+  @override
+  String get creatorReplaysEmpty => 'No replays yet. A broadcast is saved here when it ends, if Save replays is on.';
+
+  @override
+  String get creatorReplaysErrorTitle => 'Couldn\'t load your replays';
+
+  @override
+  String get creatorReplayDelete => 'Delete';
+
+  @override
+  String get creatorReplayDeleteTitle => 'Delete this replay?';
+
+  @override
+  String get creatorReplayDeleteBody =>
+      'The recording and its chat replay are removed for good. This can\'t be undone.';
+
+  @override
+  String get creatorReplayDeleteConfirm => 'Delete replay';
+
+  @override
+  String get creatorRecentWatch => 'Watch replay';
+
+  @override
+  String get chReplaysSection => 'Replays';
+
+  @override
+  String get chReplaysHelp => 'Keep a recording of each broadcast so viewers can watch it afterwards.';
+
+  @override
+  String get chSaveReplaysLabel => 'Save replays';
+
+  @override
+  String get chSaveReplaysNote => 'Applies to the next broadcast.';
+
+  @override
+  String get replayPause => 'Pause';
 }

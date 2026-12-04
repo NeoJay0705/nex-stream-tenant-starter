@@ -337,5 +337,77 @@
       }
     }
   },
-  "guideAbrNote": "測試環境中可能無法使用多種畫質。如果直播無法開始，請到頻道設定改回「僅原始畫質」。"
+  "guideAbrNote": "測試環境中可能無法使用多種畫質。如果直播無法開始，請到頻道設定改回「僅原始畫質」。",
+  "commonLoadMore": "載入更多",
+  "searchLabel": "搜尋頻道",
+  "searchPlaceholder": "搜尋頻道",
+  "searchTitle": "搜尋",
+  "searchResultsFor": "「{q}」的搜尋結果",
+  "@searchResultsFor": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "searchCount": "{count} 個頻道",
+  "@searchCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "searchHintTitle": "搜尋頻道",
+  "searchHint": "請輸入至少 {min} 個字元，按 Enter 以名稱、帳號或標題搜尋。",
+  "@searchHint": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "searchEmptyTitle": "找不到頻道",
+  "searchEmptyBody": "沒有符合「{q}」的頻道。請試試其他名稱或較短的關鍵字。",
+  "@searchEmptyBody": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "searchErrorTitle": "無法搜尋",
+  "replaysTitle": "重播",
+  "replaysEmpty": "還沒有重播。過去的直播會顯示在這裡。",
+  "replayDurationAria": "長度 {duration}",
+  "@replayDurationAria": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "replayPlayerLabel": "重播播放器",
+  "replayNotFoundTitle": "找不到重播",
+  "replayNotFoundBody": "這個重播不存在、已被刪除，或目前無法觀看。",
+  "replayErrorTitle": "無法載入這個重播",
+  "replayWatch": "觀看重播",
+  "replayStateProcessing": "處理中",
+  "replayStateReady": "已就緒",
+  "replayStateFailed": "失敗",
+  "creatorNavReplays": "重播",
+  "creatorReplaysTitle": "重播",
+  "creatorReplaysSubtitle": "你過去直播的錄影。",
+  "creatorReplaysEmpty": "還沒有重播。開啟「儲存重播」時，直播結束後會儲存在這裡。",
+  "creatorReplaysErrorTitle": "無法載入你的重播",
+  "creatorReplayDelete": "刪除",
+  "creatorReplayDeleteTitle": "要刪除這個重播嗎？",
+  "creatorReplayDeleteBody": "錄影與其聊天重播會被永久移除，無法復原。",
+  "creatorReplayDeleteConfirm": "刪除重播",
+  "creatorRecentWatch": "觀看重播",
+  "chReplaysSection": "重播",
+  "chReplaysHelp": "保留每場直播的錄影，讓觀眾之後可以觀看。",
+  "chSaveReplaysLabel": "儲存重播",
+  "chSaveReplaysNote": "套用於下一場直播。",
+  "replayPause": "暫停"
 }

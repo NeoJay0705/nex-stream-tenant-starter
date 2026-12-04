@@ -47,6 +47,17 @@ flutter test integration_test -d <device>    # see `adb devices`; another origin
 The tests reset the mock (`POST /dev/reset`) before each test, so run them against a mock nobody else uses.
 `flutter analyze` compiles them on the host.
 
+## Replays, search and live resume (iteration 2)
+
+Routes: `/search` (search icon on Home), `/:atHandle/replays/:id`, `/creator/replays`. Lists with paging use the API cursor
+("Load more", 20 per page); the creator replays list re-reads every 5 s while visible.
+
+Every `video_player` controller comes from `videoControllerFactoryProvider` (`lib/features/player/stream_player.dart`);
+widget tests override it with fake controllers. Live players (design E9, R1): pressing play after a pause, or after the
+app came back from the background (no autoplay on return), disposes the controller and creates a new one, so playback
+restarts at the live edge; the muted home preview is recreated and plays again on return to the foreground. The replay
+player never recreates its controller: pause, background and a route over it keep the position. Flutter has no rewind (D2).
+
 ## Preview screenshots
 
 `tool/preview_shots.sh [output-dir] [cjk-font-file]` renders the main screens with widget tests (fake data,
@@ -62,7 +73,7 @@ unless `PREVIEW_SHOTS=1`, so plain `flutter test` does not write files.
 | `lib/core` | config, secure storage, API providers (Dio + bearer interceptor), auth repository, session, locale, error mapping |
 | `lib/core/channels` | channels repository (public, creator, heartbeat), viewer id (random UUID stored once per install) |
 | `lib/core` (more) | `cover_picker.dart` (`image_picker` behind `coverPickerProvider`, client-side type and size checks), `clock.dart` |
-| `lib/features` | account screens, settings, shell with the bottom navigation, `home`, `channel`, `player` (`video_player` HLS), `creator` (dashboard, channel settings, setup guide), `common` |
+| `lib/features` | account screens, settings, shell with the bottom navigation, `home`, `channel` (with its Replays section), `search`, `replay` (replay page), `replays` (shared cards and paging widgets), `player` (`video_player`: live HLS player and replay player), `creator` (dashboard, channel settings, setup guide, replays), `common` |
 | `lib/ui` | shared widgets: generated cover (same algorithm as `web/src/lib/cover.ts`), LIVE badge, viewer count, 5 s visible poller |
 | `lib/routing` | go_router with the guards (`guardRedirect`) |
 | `lib/theme` | `tokens.g.dart` (generated: `node scripts/gen-tokens.mjs --dart`) and the dark Material 3 theme |

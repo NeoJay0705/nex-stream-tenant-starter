@@ -15,7 +15,10 @@ import '../features/common/info_views.dart';
 import '../features/creator/channel_settings_screen.dart';
 import '../features/creator/dashboard_screen.dart';
 import '../features/creator/guide_screen.dart';
+import '../features/creator/replays_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/replay/replay_screen.dart';
+import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 
@@ -63,6 +66,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'verify', builder: (context, state) => const UnverifiedPrompt()),
                   GoRoute(path: 'settings', builder: (context, state) => const ChannelSettingsScreen()),
                   GoRoute(path: 'guide', builder: (context, state) => const GuideScreen()),
+                  GoRoute(path: 'replays', builder: (context, state) => const CreatorReplaysScreen()),
                 ],
               ),
             ],
@@ -72,6 +76,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
       GoRoute(path: '/signup', builder: (context, state) => const SignupScreen()),
       GoRoute(
         path: '/login',
@@ -97,6 +102,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (!segment.startsWith('@') || segment.length < 2) return const NotFoundScreen();
           return ChannelScreen(handle: segment.substring(1));
         },
+        routes: [
+          GoRoute(
+            path: 'replays/:id',
+            builder: (context, state) {
+              final segment = state.pathParameters['atHandle'] ?? '';
+              if (!segment.startsWith('@') || segment.length < 2) return const NotFoundScreen();
+              return ReplayScreen(handle: segment.substring(1).toLowerCase(), id: state.pathParameters['id'] ?? '');
+            },
+          ),
+        ],
       ),
     ],
   );

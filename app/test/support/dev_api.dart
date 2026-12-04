@@ -46,6 +46,25 @@ class DevApi {
   Future<List<Map<String, dynamic>>> channels() async =>
       ((await _request('GET', '/dev/channels')) as List<dynamic>).cast<Map<String, dynamic>>();
 
+  /// `{id, handle, state}` for every replay, newest first (`GET /dev/replays`).
+  Future<List<Map<String, dynamic>>> replays() async =>
+      ((await _request('GET', '/dev/replays')) as List<dynamic>).cast<Map<String, dynamic>>();
+
+  /// `POST /dev/replays/{id}/state` (`ready` or `failed`).
+  Future<void> setReplayState(String id, String state) =>
+      _request('POST', '/dev/replays/${Uri.encodeComponent(id)}/state', {'state': state});
+
+  /// A recorded broadcast of [handle]: live, 4 s of mock time, offline. Returns the id of the new replay (state
+  /// `processing`), or null when none was made (the channel does not save replays).
+  Future<String?> recordBroadcast(String handle) async {
+    final before = {for (final r in await replays()) r['id'] as String};
+    await setState(handle, 'live');
+    await advanceClock(4);
+    await setState(handle, 'offline');
+    final created = (await replays()).where((r) => r['handle'] == handle && !before.contains(r['id']));
+    return created.isEmpty ? null : created.single['id'] as String;
+  }
+
   Future<void> advanceClock(int seconds) => _request('POST', '/dev/clock', {'advance_secs': seconds});
 
   /// Logs in as the seeded operator (token transport) and returns the generated operator client.

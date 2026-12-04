@@ -379,5 +379,77 @@
       }
     }
   },
-  "guideAbrNote": "Multiple qualities may be unavailable in test environments. If your stream does not start, switch to Original quality only in Channel settings."
+  "guideAbrNote": "Multiple qualities may be unavailable in test environments. If your stream does not start, switch to Original quality only in Channel settings.",
+  "commonLoadMore": "Load more",
+  "searchLabel": "Search channels",
+  "searchPlaceholder": "Search channels",
+  "searchTitle": "Search",
+  "searchResultsFor": "Results for “{q}”",
+  "@searchResultsFor": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "searchCount": "{count} channels",
+  "@searchCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "searchHintTitle": "Search for a channel",
+  "searchHint": "Type at least {min} characters and press Enter to search by name, handle or title.",
+  "@searchHint": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "searchEmptyTitle": "No channels found",
+  "searchEmptyBody": "Nothing matches “{q}”. Try another name or a shorter word.",
+  "@searchEmptyBody": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "searchErrorTitle": "Couldn't search",
+  "replaysTitle": "Replays",
+  "replaysEmpty": "No replays yet. Past broadcasts show up here.",
+  "replayDurationAria": "Duration {duration}",
+  "@replayDurationAria": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "replayPlayerLabel": "Replay player",
+  "replayNotFoundTitle": "Replay not found",
+  "replayNotFoundBody": "This replay doesn't exist, was deleted or isn't available right now.",
+  "replayErrorTitle": "Couldn't load this replay",
+  "replayWatch": "Watch replay",
+  "replayStateProcessing": "Processing",
+  "replayStateReady": "Ready",
+  "replayStateFailed": "Failed",
+  "creatorNavReplays": "Replays",
+  "creatorReplaysTitle": "Replays",
+  "creatorReplaysSubtitle": "Recordings of your past broadcasts.",
+  "creatorReplaysEmpty": "No replays yet. A broadcast is saved here when it ends, if Save replays is on.",
+  "creatorReplaysErrorTitle": "Couldn't load your replays",
+  "creatorReplayDelete": "Delete",
+  "creatorReplayDeleteTitle": "Delete this replay?",
+  "creatorReplayDeleteBody": "The recording and its chat replay are removed for good. This can't be undone.",
+  "creatorReplayDeleteConfirm": "Delete replay",
+  "creatorRecentWatch": "Watch replay",
+  "chReplaysSection": "Replays",
+  "chReplaysHelp": "Keep a recording of each broadcast so viewers can watch it afterwards.",
+  "chSaveReplaysLabel": "Save replays",
+  "chSaveReplaysNote": "Applies to the next broadcast.",
+  "replayPause": "Pause"
 }

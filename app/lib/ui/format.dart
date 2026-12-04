@@ -17,6 +17,15 @@ String formatDuration(Duration d) {
   return '${pad(total ~/ 3600)}:${pad((total % 3600) ~/ 60)}:${pad(total % 60)}';
 }
 
+/// Clock text of a span in seconds like the web: `12:03`, or `1:02:03` from one hour; negative → `0:00`.
+String formatClock(int secs) {
+  final total = secs < 0 ? 0 : secs;
+  String pad(int n) => n.toString().padLeft(2, '0');
+  final h = total ~/ 3600;
+  final m = (total % 3600) ~/ 60;
+  return h > 0 ? '$h:${pad(m)}:${pad(total % 60)}' : '$m:${pad(total % 60)}';
+}
+
 /// The channel title, or the localized default ("NAME's live", P13).
 String channelTitle(AppLocalizations l, {required String? title, required String displayName}) =>
     (title != null && title.trim().isNotEmpty) ? title : l.homeDefaultTitle(displayName);

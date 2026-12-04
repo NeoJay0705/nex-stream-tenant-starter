@@ -16,9 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexlive/app.dart';
 import 'package:nexlive/core/locale.dart';
-import 'package:nexlive/features/player/stream_player.dart' show StreamPlayerSpec;
+import 'package:nexlive/features/player/stream_player.dart' show StreamPlayerSpec, videoSurfaceBuilderProvider;
 import 'package:nexlive/routing/router.dart';
 import 'package:nexlive/ui/cover.dart';
+import 'package:video_player/video_player.dart' show VideoPlayerController;
 
 import '../helpers/fakes.dart';
 import '../helpers/test_app.dart';
@@ -148,6 +149,13 @@ class _PreviewPlayer extends StatelessWidget {
   }
 }
 
+/// The picture of the replay player: the same dark gradient as the live placeholder.
+Widget _previewSurface(VideoPlayerController controller) => _PreviewPlayer(spec: _previewSpec);
+
+final _previewSpec = StreamPlayerSpec(url: '', muted: false, controls: false, onPlayingChanged: _ignore);
+
+void _ignore(bool _) {}
+
 final _now = DateTime.utc(2026, 12, 4, 20, 42, 13);
 
 Me _me() => Me(
@@ -192,7 +200,13 @@ FakeChannelsRepository _repo() {
         startedAt: DateTime.utc(2026, 12, 3, 19),
         endedAt: DateTime.utc(2026, 12, 3, 20, 2, 3),
         state: BroadcastState.ended,
-        replay: null,
+        replay: BroadcastReplay(id: 'r1', state: ReplayState.ready),
+      ),
+      Broadcast(
+        startedAt: DateTime.utc(2026, 12, 2, 19),
+        endedAt: DateTime.utc(2026, 12, 2, 19, 45),
+        state: BroadcastState.ended,
+        replay: BroadcastReplay(id: 'r2', state: ReplayState.processing),
       ),
       Broadcast(
         startedAt: DateTime.utc(2026, 12, 1, 18, 30),
@@ -202,6 +216,55 @@ FakeChannelsRepository _repo() {
       ),
     ],
   );
+  final aurora = [
+    for (final (i, title) in ['Late night drive · synthwave', null, 'Rainy city set'].indexed)
+      replayOf(
+        id: 'r${i + 1}',
+        title: title,
+        startedAt: DateTime.utc(2026, 12, 3 - i, 12),
+        durationSecs: [3723, 2710, 1495][i],
+        chatReplayUrl: null,
+      ),
+  ];
+  r.replaysByHandle['aurora'] = aurora;
+  r.replaysByHandle['trail_ben'] = [
+    replayOf(id: 'b1', handle: 'trail_ben', displayName: 'Trail Ben', title: 'Sunrise ridge walk', durationSecs: 2210),
+    replayOf(id: 'b2', handle: 'trail_ben', displayName: 'Trail Ben', title: null, durationSecs: 960),
+  ];
+  r.myReplayList = [
+    replayOf(
+      id: 'm1',
+      handle: 'streamer',
+      displayName: 'Streamer',
+      title: 'Streamer plays',
+      startedAt: DateTime.utc(2026, 12, 3, 12),
+      durationSecs: 3603,
+    ),
+    replayOf(
+      id: 'm2',
+      handle: 'streamer',
+      displayName: 'Streamer',
+      title: null,
+      startedAt: DateTime.utc(2026, 12, 2, 12),
+      durationSecs: 2700,
+      state: ReplayState.processing,
+    ),
+    replayOf(
+      id: 'm3',
+      handle: 'streamer',
+      displayName: 'Streamer',
+      title: 'Speedrun night',
+      startedAt: DateTime.utc(2026, 12, 1, 12),
+      durationSecs: 125,
+      state: ReplayState.failed,
+    ),
+  ];
+  r.searchResults = [
+    r.live.first,
+    r.live[1],
+    publicChannel(handle: 'streamer', displayName: 'Streamer', status: PublicChannelStatus.offline, viewers: 0),
+  ];
+  r.byHandle['streamer'] = r.searchResults.last;
   return r;
 }
 
@@ -261,7 +324,7 @@ void main() {
     FakeChannelsRepository? repo,
     double height = 844,
     bool settle = true,
-    Future<void> Function()? after,
+    Future<void> Function(TestEnv env)? after,
   }) async {
     final env = TestEnv(
       me: _me(),
@@ -278,7 +341,11 @@ void main() {
         key: shotsKey,
         child: ProviderScope(
           retry: (_, _) => null,
-          overrides: [...env.overrides, initialLocalePreferenceProvider.overrideWithValue(locale)],
+          overrides: [
+            ...env.overrides,
+            initialLocalePreferenceProvider.overrideWithValue(locale),
+            videoSurfaceBuilderProvider.overrideWithValue(_previewSurface),
+          ],
           child: const NexliveApp(),
         ),
       ),
@@ -287,7 +354,7 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
     container.read(routerProvider).go(path);
     await settleFrames(tester, settle: settle);
-    if (after != null) await after();
+    if (after != null) await after(env);
     await tester.pump(const Duration(milliseconds: 50));
     final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(shotsKey));
     final bytes = await tester.runAsync(() async {
@@ -361,11 +428,53 @@ void main() {
       });
       testWidgets('channel settings', (tester) async {
         await shoot(tester, '12-creator-settings', path: '/creator/settings', locale: locale);
-        await shoot(tester, '12-creator-settings-full', path: '/creator/settings', locale: locale, height: 2000);
+        await shoot(tester, '12-creator-settings-full', path: '/creator/settings', locale: locale, height: 2500);
       });
       testWidgets('setup guide', (tester) async {
         await shoot(tester, '13-creator-guide', path: '/creator/guide', locale: locale);
         await shoot(tester, '13-creator-guide-full', path: '/creator/guide', locale: locale, height: 2300);
+      });
+      testWidgets('search', (tester) async {
+        await shoot(tester, '15-search-hint', path: '/search', locale: locale);
+        await shoot(
+          tester,
+          '16-search-results',
+          path: '/search',
+          locale: locale,
+          after: (env) async {
+            await tester.enterText(find.byKey(const ValueKey('search-field')), 'er');
+            await tester.testTextInput.receiveAction(TextInputAction.search);
+            await tester.pumpAndSettle();
+          },
+        );
+        await shoot(
+          tester,
+          '17-search-empty',
+          path: '/search',
+          locale: locale,
+          repo: _repo()..searchResults = [],
+          after: (env) async {
+            await tester.enterText(find.byKey(const ValueKey('search-field')), 'zzz');
+            await tester.testTextInput.receiveAction(TextInputAction.search);
+            await tester.pumpAndSettle();
+          },
+        );
+      });
+      testWidgets('replays: channel section, replay page, creator list', (tester) async {
+        await shoot(tester, '18-channel-replays', path: '/@trail_ben', locale: locale, height: 1100);
+        await shoot(tester, '19-channel-live-replays-full', path: '/@aurora', locale: locale, height: 1600);
+        await shoot(
+          tester,
+          '20-replay-page',
+          path: '/@aurora/replays/r1',
+          locale: locale,
+          after: (env) async {
+            env.video.last.moveTo(const Duration(minutes: 18, seconds: 42));
+            await tester.pump();
+          },
+        );
+        await shoot(tester, '21-replay-notfound', path: '/@aurora/replays/ghost', locale: locale);
+        await shoot(tester, '22-creator-replays', path: '/creator/replays', locale: locale, height: 1100);
       });
       testWidgets('settings (account)', (tester) async {
         await shoot(tester, '14-settings', path: '/settings', locale: locale);

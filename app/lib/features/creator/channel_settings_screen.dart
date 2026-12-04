@@ -57,6 +57,12 @@ class ChannelSettingsScreen extends ConsumerWidget {
                   help: l.chQualityHelp,
                   child: _QualityForm(channel: channel),
                 ),
+                const Gap(NxSpace.s4),
+                _Section(
+                  title: l.chReplaysSection,
+                  help: l.chReplaysHelp,
+                  child: _SaveReplaysSwitch(channel: channel),
+                ),
               ],
             ),
           ),
@@ -374,6 +380,63 @@ class _QualityFormState extends ConsumerState<_QualityForm> {
         ],
         if (_error != null) ...[MessageBanner(_error!, kind: BannerKind.error), const Gap(NxSpace.s3)],
         GradientButton(label: l.commonSave, busy: _busy, onPressed: _mode == widget.channel.qualityMode ? null : _save),
+      ],
+    );
+  }
+}
+
+/// Q2: record broadcasts as replays. The switch saves at once and affects the next broadcast only.
+class _SaveReplaysSwitch extends ConsumerStatefulWidget {
+  const _SaveReplaysSwitch({required this.channel});
+
+  final CreatorChannel channel;
+
+  @override
+  ConsumerState<_SaveReplaysSwitch> createState() => _SaveReplaysSwitchState();
+}
+
+class _SaveReplaysSwitchState extends ConsumerState<_SaveReplaysSwitch> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _set(bool value) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final userId = ref.read(currentUserIdProvider);
+      final updated = await ref.read(channelsRepositoryProvider).updateChannel(saveReplays: value);
+      if (mounted) ref.publishMyChannel(userId, updated);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = localizeError(context.l10n, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final on = widget.channel.saveReplays;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MergeSemantics(
+          child: Row(
+            children: [
+              Expanded(child: Text(l.chSaveReplaysLabel, style: theme.textTheme.titleSmall)),
+              Switch(key: const ValueKey('save-replays-switch'), value: on, onChanged: _busy ? null : _set),
+            ],
+          ),
+        ),
+        Text(
+          l.chSaveReplaysNote,
+          key: const ValueKey('save-replays-note'),
+          style: theme.textTheme.bodyMedium!.copyWith(color: NxColors.textMuted),
+        ),
+        if (_error != null) ...[const Gap(NxSpace.s3), MessageBanner(_error!, kind: BannerKind.error)],
       ],
     );
   }

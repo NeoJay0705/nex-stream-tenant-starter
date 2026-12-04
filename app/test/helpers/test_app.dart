@@ -16,6 +16,7 @@ import 'package:nexlive/core/session/auth_repository.dart';
 import 'package:nexlive/core/session/session_controller.dart';
 import 'package:nexlive/l10n/app_localizations.dart';
 import 'package:nexlive/features/player/stream_player.dart';
+import 'package:nexlive/routing/router.dart';
 import 'package:nexlive/theme/app_theme.dart';
 
 import 'fakes.dart';
@@ -54,6 +55,7 @@ class TestEnv {
     this.clock,
     this.playerBuilder,
     this.realSession = false,
+    this.realPlayer = false,
   }) : repo = repo ?? MockAuthRepository(),
        channels = channels ?? FakeChannelsRepository(),
        player = player ?? FakePlayerHost(),
@@ -68,6 +70,10 @@ class TestEnv {
   final FakePlayerHost player;
   final DateTime Function()? clock;
 
+  /// Keeps the app's own live player (on the fake controllers of [video]) instead of the placeholder (E9 tests).
+  final bool realPlayer;
+  final FakeVideoControllers video = FakeVideoControllers();
+
   /// Replaces the fake player (screenshots draw something that looks like video).
   final StreamPlayerBuilder? playerBuilder;
   final FakeCoverPicker picker = FakeCoverPicker();
@@ -77,7 +83,9 @@ class TestEnv {
     keyValueStoreProvider.overrideWithValue(store),
     authRepositoryProvider.overrideWithValue(repo),
     channelsRepositoryProvider.overrideWithValue(channels),
-    streamPlayerBuilderProvider.overrideWithValue(playerBuilder ?? player.build),
+    videoControllerFactoryProvider.overrideWithValue(video.create),
+    if (!realPlayer || playerBuilder != null)
+      streamPlayerBuilderProvider.overrideWithValue(playerBuilder ?? player.build),
     coverPickerProvider.overrideWithValue(picker),
     if (clock != null) clockProvider.overrideWithValue(clock!),
     if (!realSession) sessionControllerProvider.overrideWith(() => FakeSession(me)),
@@ -154,4 +162,11 @@ Future<void> settleFrames(WidgetTester tester, {bool settle = true}) async {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Navigates the running app (pumped with [pumpApp]) to [path].
+Future<void> goTo(WidgetTester tester, String path) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+  container.read(routerProvider).go(path);
+  await tester.pumpAndSettle();
 }
